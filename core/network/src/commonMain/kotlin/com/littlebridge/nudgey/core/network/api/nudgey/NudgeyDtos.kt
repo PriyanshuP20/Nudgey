@@ -347,6 +347,12 @@ data class FeedbackResponseDto(val feedbackId: String)
 data class ExportDto(val jobId: String)
 
 @Serializable
+data class DeletionStartedDto(
+    val jobId: String,
+    val statusToken: String? = null,
+)
+
+@Serializable
 data class ExportStatusDto(
     val status: String,
     val downloadUrl: String? = null,

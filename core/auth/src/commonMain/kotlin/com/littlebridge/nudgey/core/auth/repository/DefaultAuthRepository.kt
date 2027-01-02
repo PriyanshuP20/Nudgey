@@ -1,8 +1,10 @@
 package com.littlebridge.nudgey.core.auth.repository
 
+import com.littlebridge.nudgey.core.auth.AuthIds
 import com.littlebridge.nudgey.core.auth.model.AuthError
 import com.littlebridge.nudgey.core.auth.model.AuthSession
 import com.littlebridge.nudgey.core.auth.model.AuthState
+import com.littlebridge.nudgey.core.auth.model.AuthUser
 import com.littlebridge.nudgey.core.auth.model.GoogleLinkOutcome
 import com.littlebridge.nudgey.core.auth.provider.AuthProvider
 import com.littlebridge.nudgey.core.auth.provider.AuthProviderException
@@ -44,8 +46,18 @@ class DefaultAuthRepository(
             runCatching { sessionStore.isSignedOut() }.getOrDefault(false)
         }
         if (session != null) {
-            // Refresh at startup so anonymous/guest state and tokens are current.
-            val normalized = runCatching { provider.refresh(session) }.getOrDefault(session)
+            val normalized = if (session.user.isGuest) {
+                // Guest mode is local-only: never refresh or send a provider
+                // (legacy Firebase anonymous) token again.
+                runCatching { provider.signOut(session) }
+                session.copy(
+                    accessToken = "",
+                    refreshToken = null,
+                    expiresAtEpochSeconds = null,
+                )
+            } else {
+                runCatching { provider.refresh(session) }.getOrDefault(session)
+            }
             runCatching { sessionStore.save(normalized) }
             runCatching { sessionDataCleaner?.onAuthenticated(normalized.user.id) }
             _authState.value = AuthState.Authenticated(normalized)
@@ -71,10 +83,32 @@ class DefaultAuthRepository(
         authenticate(guestProgressPolicy) { provider.signIn(email.trim(), password) }
 
     override suspend fun signUp(displayName: String, email: String, password: String): ApiState<AuthSession> =
-        authenticate { provider.signUp(displayName.trim(), email.trim(), password) }
+        if (currentSession()?.user?.isGuest == true) {
+            authenticate(GuestProgressPolicy.MERGE) {
+                provider.signUp(displayName.trim(), email.trim(), password)
+            }
+        } else {
+            authenticate { provider.signUp(displayName.trim(), email.trim(), password) }
+        }
 
     override suspend fun signInAsGuest(): ApiState<AuthSession> =
-        authenticate { provider.signInAnonymously() ?: error("Guest sign-in is unavailable") }
+        withContext(dispatchers.io) {
+            try {
+                // Guest mode is local-only: never create a Firebase anonymous
+                // account or any other cloud identity.
+                val session = localGuestSession()
+                runCatching { sessionStore.save(session) }
+                runCatching {
+                    sessionDataCleaner?.onAuthenticated(session.user.id, GuestProgressPolicy.DISCARD)
+                }
+                _authState.value = AuthState.Authenticated(session)
+                session.asSuccess()
+            } catch (e: AuthProviderException) {
+                e.error.asError()
+            } catch (t: Throwable) {
+                AuthError.Unknown(t).asError()
+            }
+        }
 
     override suspend fun sendPasswordReset(email: String): ApiState<Unit> =
         withContext(dispatchers.io) {
@@ -115,13 +149,36 @@ class DefaultAuthRepository(
         email: String,
         password: String,
     ): ApiState<AuthSession> =
-        authenticate {
-            provider.linkWithEmail(displayName.trim(), email.trim(), password)
-                ?: error("Account linking is unavailable")
+        if (currentSession()?.user?.isGuest == true) {
+            // Local guests have no provider identity to link. Create the real
+            // account and merge their local progress into it.
+            authenticate(GuestProgressPolicy.MERGE) {
+                provider.signUp(displayName.trim(), email.trim(), password)
+            }
+        } else {
+            authenticate {
+                provider.linkWithEmail(displayName.trim(), email.trim(), password)
+                    ?: error("Account linking is unavailable")
+            }
         }
 
-    override suspend fun updateDisplayName(displayName: String): ApiState<AuthSession> =
-        withContext(dispatchers.io) {
+    override suspend fun updateDisplayName(displayName: String): ApiState<AuthSession> {
+        val guest = currentSession()?.takeIf { it.user.isGuest }
+        if (guest != null) {
+            return withContext(dispatchers.io) {
+                try {
+                    val updated = guest.copy(user = guest.user.copy(displayName = displayName.trim()))
+                    runCatching { sessionStore.save(updated) }
+                    _authState.value = AuthState.Authenticated(updated)
+                    updated.asSuccess()
+                } catch (e: AuthProviderException) {
+                    e.error.asError()
+                } catch (t: Throwable) {
+                    AuthError.Unknown(t).asError()
+                }
+            }
+        }
+        return withContext(dispatchers.io) {
             try {
                 val session = provider.updateDisplayName(displayName.trim())
                     ?: error("Profile updates are unavailable")
@@ -134,9 +191,16 @@ class DefaultAuthRepository(
                 AuthError.Unknown(t).asError()
             }
         }
+    }
 
     override suspend fun linkWithGoogle(idToken: String): ApiState<AuthSession> =
-        authenticate { provider.linkWithGoogle(idToken) ?: error("Google linking is unavailable") }
+        if (currentSession()?.user?.isGuest == true) {
+            authenticate(GuestProgressPolicy.MERGE) {
+                provider.signInWithGoogle(idToken) ?: error("Google sign-in is unavailable")
+            }
+        } else {
+            authenticate { provider.linkWithGoogle(idToken) ?: error("Google linking is unavailable") }
+        }
 
     override suspend fun signOut() {
         val current = (_authState.value as? AuthState.Authenticated)?.session
@@ -147,11 +211,15 @@ class DefaultAuthRepository(
         _authState.value = AuthState.Unauthenticated
     }
 
-    override fun accessToken(): String? =
-        (_authState.value as? AuthState.Authenticated)?.session?.accessToken
+    override fun accessToken(): String? {
+        val session = currentSession() ?: return null
+        if (session.user.isGuest) return null
+        return session.accessToken.takeIf { it.isNotBlank() }
+    }
 
     override suspend fun refreshAccessToken(): String? {
-        val session = (_authState.value as? AuthState.Authenticated)?.session ?: return null
+        val session = currentSession() ?: return null
+        if (session.user.isGuest) return null
         return try {
             val refreshed = provider.refresh(session)
             withContext(dispatchers.io) { runCatching { sessionStore.save(refreshed) } }
@@ -162,8 +230,29 @@ class DefaultAuthRepository(
         }
     }
 
+    override fun isGuestSession(): Boolean = currentSession()?.user?.isGuest == true
+
     override suspend fun onAuthenticationLost() {
         signOut()
+    }
+
+    private fun currentSession(): AuthSession? =
+        (_authState.value as? AuthState.Authenticated)?.session
+
+    private fun localGuestSession(): AuthSession = AuthSession(
+        user = AuthUser(
+            id = AuthIds.opaque(LOCAL_GUEST_EMAIL),
+            email = LOCAL_GUEST_EMAIL,
+            displayName = null,
+            isGuest = true,
+        ),
+        accessToken = "",
+        refreshToken = null,
+        expiresAtEpochSeconds = null,
+    )
+
+    private companion object {
+        const val LOCAL_GUEST_EMAIL = "guest@local"
     }
 
     private suspend fun authenticate(

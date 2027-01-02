@@ -7,33 +7,26 @@ import kotlin.test.assertNull
 class AppHealthTest {
 
     @Test
-    fun `offline outranks sync and degraded warnings`() {
+    fun `offline outranks the sync warning`() {
         val health = NudgeyAppHealth(
             offline = true,
             syncError = true,
-            degraded = true,
         )
 
         assertEquals(NudgeyStatusKind.OFFLINE, health.kind)
     }
 
     @Test
-    fun `sync failure outranks a degraded backend`() {
-        val health = NudgeyAppHealth(
-            offline = false,
-            syncError = true,
-            degraded = true,
+    fun `sync failure shows the sync banner`() {
+        assertEquals(
+            NudgeyStatusKind.SYNC,
+            NudgeyAppHealth(syncError = true).kind,
         )
-
-        assertEquals(NudgeyStatusKind.SYNC, health.kind)
     }
 
     @Test
-    fun `degraded backend shows only after offline and sync clear`() {
-        assertEquals(
-            NudgeyStatusKind.DEGRADED,
-            NudgeyAppHealth(degraded = true).kind,
-        )
+    fun `pending background refreshes raise no banner`() {
+        assertNull(NudgeyAppHealth(pendingOperations = 3).kind)
     }
 
     @Test

@@ -62,6 +62,10 @@ tasks.jacocoTestReport {
     }
 }
 
+tasks.check {
+    dependsOn(tasks.jacocoTestCoverageVerification)
+}
+
 tasks.jacocoTestCoverageVerification {
     dependsOn(tasks.test)
     violationRules {
@@ -69,7 +73,7 @@ tasks.jacocoTestCoverageVerification {
             limit {
                 counter = "INSTRUCTION"
                 value = "COVEREDRATIO"
-                minimum = "0.45".toBigDecimal()
+                minimum = "0.65".toBigDecimal()
             }
         }
     }

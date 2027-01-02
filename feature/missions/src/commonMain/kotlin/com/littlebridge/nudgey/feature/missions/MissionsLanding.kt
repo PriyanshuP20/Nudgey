@@ -69,11 +69,11 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
-import com.littlebridge.nudgey.feature.missions.resources.missions_sapling
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 /**
  * Compact level identity. The plant and growth ring stay recognizable, but the
@@ -173,7 +173,7 @@ internal fun MissionLevelHeader(
                     Image(
                         painter = themePainter(
                             ThemeAssetSlot.MISSIONS_SAPLING,
-                            MissionsRes.drawable.missions_sapling,
+                            SharedForestArt.sapling,
                         ),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
@@ -1236,7 +1236,7 @@ internal fun MissionsEmpty(
         title = title,
         body = body,
         slot = ThemeAssetSlot.MISSIONS_SAPLING,
-        fallbackArt = MissionsRes.drawable.missions_sapling,
+        fallbackArt = SharedForestArt.sapling,
         actionLabel = actionLabel,
         onAction = onAction,
         compact = true,

@@ -8,18 +8,13 @@ enum class ThemeId {
     FOREST,
     FIRE,
     OCEAN,
-    OCEAN_LIGHT,
     LIGHT,
-    DARK,
     DARK_PLAIN;
 
-    /**
-     * Ocean and Ocean Light share one identity: artwork, copy, motifs, and
-     * feature accents. Brightness still comes from the bundle's isDark.
-     */
-    val isOcean: Boolean get() = this == OCEAN || this == OCEAN_LIGHT
+    /** Ocean is the deep-water identity: artwork, copy, motifs, feature accents. */
+    val isOcean: Boolean get() = this == OCEAN
 
-    /** Simple Light and Plain Dark are the neutral, non-identity themes. */
+    /** Light and Dark are the neutral, non-identity themes. */
     val isNeutral: Boolean get() = this == LIGHT || this == DARK_PLAIN
 
     /** Forest is the shipped growth identity; motion layers key off this. */
@@ -32,16 +27,15 @@ enum class ThemeId {
 /**
  * The user-selectable choice ("System follow" included). Persisted as
  * [name] through [ThemeStore]; legacy v1 values (`LIGHT` / `DARK` /
- * `SYSTEM`) migrate through [fromStored] (D-03).
+ * `SYSTEM`) migrate through [fromStored] (D-03). The retired Ocean Light
+ * and Charcoal choices fold into Ocean and Dark respectively.
  */
 enum class ThemeChoice {
     SYSTEM,
     FOREST,
     FIRE,
     OCEAN,
-    OCEAN_LIGHT,
     LIGHT,
-    DARK,
     DARK_PLAIN;
 
     fun resolve(systemDark: Boolean): ThemeId = when (this) {
@@ -49,9 +43,7 @@ enum class ThemeChoice {
         FOREST -> ThemeId.FOREST
         FIRE -> ThemeId.FIRE
         OCEAN -> ThemeId.OCEAN
-        OCEAN_LIGHT -> ThemeId.OCEAN_LIGHT
         LIGHT -> ThemeId.LIGHT
-        DARK -> ThemeId.DARK
         DARK_PLAIN -> ThemeId.DARK_PLAIN
     }
 
@@ -61,15 +53,13 @@ enum class ThemeChoice {
          * shipped identity (the old v1 default of LIGHT was accidental).
          */
         fun fromStored(raw: String?): ThemeChoice = when (raw) {
-            "WHITE" -> OCEAN_LIGHT // previous enum name for the Ocean light theme
-            "OCEAN_LIGHT" -> OCEAN_LIGHT
+            "WHITE", "OCEAN_LIGHT" -> OCEAN // retired Ocean Light folds into Ocean
             "LIGHT" -> LIGHT        // v1 and current neutral light
-            "DARK" -> DARK          // charcoal/lime identity
+            "DARK" -> DARK_PLAIN    // retired Charcoal folds into the neutral Dark
             "DARK_PLAIN" -> DARK_PLAIN
             "SYSTEM" -> SYSTEM
             "FOREST" -> FOREST
-            "FIRE" -> FIRE
-            "EMBER" -> FIRE
+            "FIRE", "EMBER" -> FIRE
             "OCEAN" -> OCEAN
             else -> FOREST
         }

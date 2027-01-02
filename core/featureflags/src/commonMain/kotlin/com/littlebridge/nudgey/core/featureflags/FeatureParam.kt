@@ -197,7 +197,7 @@ class JsonParam(
  */
 object FeatureParams {
     val FOCUS_DEFAULT_MINUTES = IntParam(
-        "config.focus.defaultMinutes", 25, 1, 180, "Default focus session length",
+        "config.focus.defaultMinutes", 15, 1, 180, "Default focus session length",
     )
     val FOCUS_SHORT_BREAK_MINUTES = IntParam(
         "config.focus.shortBreakMinutes", 5, 1, 60, "Short break length",

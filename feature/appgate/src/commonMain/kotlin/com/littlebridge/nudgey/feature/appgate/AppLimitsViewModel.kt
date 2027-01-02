@@ -23,6 +23,7 @@ data class AppLimitsUiState(
     val installedApps: List<InstalledApp> = emptyList(),
     val usageAccessGranted: Boolean = false,
     val overlayGranted: Boolean = false,
+    val notificationsGranted: Boolean = false,
     val hardModeEnabled: Boolean = true,
     val nowEpochMillis: Long = 0L,
     val loaded: Boolean = false,
@@ -68,8 +69,12 @@ class AppLimitsViewModel(
             }
             // AppOps checks (and the usage probe fallback) touch system
             // services, so keep them off the main thread.
-            val (usageGranted, overlayGranted) = withContext(Dispatchers.IO) {
-                permissions.usageAccessGranted() to permissions.overlayGranted()
+            val (usageGranted, overlayGranted, notificationsGranted) = withContext(Dispatchers.IO) {
+                Triple(
+                    permissions.usageAccessGranted(),
+                    permissions.overlayGranted(),
+                    permissions.notificationsGranted(),
+                )
             }
             val rules = rulesResult.getOrDefault(emptyList())
             val apps = appsResult.getOrDefault(emptyList())
@@ -80,6 +85,7 @@ class AppLimitsViewModel(
                     failed = rulesResult.isFailure || appsResult.isFailure,
                     usageAccessGranted = usageGranted,
                     overlayGranted = overlayGranted,
+                    notificationsGranted = notificationsGranted,
                     hardModeEnabled = eligibility.isHardModeEnabled(),
                     nowEpochMillis = clock.epochMillis(),
                     loaded = true,
@@ -93,6 +99,8 @@ class AppLimitsViewModel(
     fun openUsageAccessSettings() = permissions.openUsageAccessSettings()
 
     fun openOverlaySettings() = permissions.openOverlaySettings()
+
+    fun requestNotifications() = permissions.requestNotifications()
 
     fun save(rule: AppLimitRule) {
         viewModelScope.launch {

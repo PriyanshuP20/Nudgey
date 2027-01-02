@@ -70,12 +70,12 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
-import com.littlebridge.nudgey.feature.activities.resources.activity_leaves
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 /** Comfortable reading measure for the clearing when the window is wider than a phone. */
 private val ClearingContentMaxWidth = 760.dp
@@ -120,17 +120,8 @@ fun ActivityLandingScreen(
     val localTried = remember(state.progress.triedIds, catalogueIds) {
         state.progress.triedIds intersect catalogueIds
     }
-    val trails = remember(state.progress, localTried, all) {
-        trailProgressFor(
-            progress = state.progress.copy(triedIds = localTried),
-            activities = all.map { it.id to it.activity.category },
-        )
-    }
     val availableEnergies = remember(all) {
         ActivityEnergy.entries.filter { energy -> all.any { it.activity.energy == energy } }
-    }
-    val categories = remember(all) {
-        ActivityCategory.entries.filter { category -> all.any { it.activity.category == category } }
     }
     val resultCount = pluralStringResource(
         Res.plurals.activity_result_count,
@@ -158,7 +149,7 @@ fun ActivityLandingScreen(
             ActivityEmberlandsDiscovery()
         } else {
             Image(
-                painter = themePainter(ThemeAssetSlot.ACTIVITY_LEAVES, ActivitiesRes.drawable.activity_leaves),
+                painter = themePainter(ThemeAssetSlot.ACTIVITY_LEAVES, SharedForestArt.leaves),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -338,28 +329,6 @@ fun ActivityLandingScreen(
                                 )
                                 Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                             }
-                        }
-                    }
-                }
-                item(key = "trails") {
-                    ClearingItem {
-                        Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
-                            ActivitySectionHeader(
-                                title = stringResource(Res.string.activity_trails_title),
-                            )
-                            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-                            ActivityTrails(
-                                categories = categories,
-                                progress = trails,
-                                selected = state.category,
-                                wide = wide,
-                                onSelect = { category ->
-                                    viewModel.selectCategory(
-                                        if (state.category == category) null else category,
-                                    )
-                                },
-                            )
-                            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                         }
                     }
                 }
@@ -562,83 +531,4 @@ private fun ClearingItem(content: @Composable () -> Unit) {
             content()
         }
     }
-}
-
-/**
- * Two columns on narrow screens (2 + 2 + 1) and all five across once the
- * window is wide. Nothing is hidden behind a horizontal scroll.
- */
-@Composable
-private fun ActivityTrails(
-    categories: List<ActivityCategory>,
-    progress: Map<ActivityCategory, TrailProgress>,
-    selected: ActivityCategory?,
-    wide: Boolean,
-    onSelect: (ActivityCategory) -> Unit,
-) {
-    val largeFont = LocalDensity.current.fontScale >= 1.5f
-    if (wide && !largeFont) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            categories.forEach { category ->
-                TrailCard(
-                    category = category,
-                    progress = progress[category],
-                    selected = selected == category,
-                    onSelect = onSelect,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    } else {
-        // Large font scales need the full width for the category label and the
-        // "Trail complete" badge, so the grid becomes a single column.
-        val columns = if (largeFont) 1 else 2
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            categories.chunked(columns).forEach { rowCategories ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    rowCategories.forEach { category ->
-                        TrailCard(
-                            category = category,
-                            progress = progress[category],
-                            selected = selected == category,
-                            onSelect = onSelect,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    // Keep a lone card at the same width as a full row (only
-                    // possible in the two-column grid).
-                    repeat(columns - rowCategories.size) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TrailCard(
-    category: ActivityCategory,
-    progress: TrailProgress?,
-    selected: Boolean,
-    onSelect: (ActivityCategory) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ActivityTrailCard(
-        category = category,
-        tried = progress?.tried ?: 0,
-        total = progress?.total ?: 0,
-        selected = selected,
-        onClick = { onSelect(category) },
-        modifier = modifier,
-    )
 }

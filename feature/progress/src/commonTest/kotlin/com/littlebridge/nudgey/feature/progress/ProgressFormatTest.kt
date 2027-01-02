@@ -66,7 +66,7 @@ class ProgressFormatTest {
     }
 
     @Test
-    fun `forest and charcoal keep the tree stage names`() {
+    fun `forest keeps the tree stage names`() {
         val tree = mapOf(
             ProgressTreeStage.SEEDLING to Res.string.progress_tree_stage_seedling,
             ProgressTreeStage.GROWING to Res.string.progress_tree_stage_growing,
@@ -75,8 +75,6 @@ class ProgressFormatTest {
             ProgressTreeStage.ROOTED to Res.string.progress_tree_stage_rooted,
         )
         assertStages(ThemeId.FOREST, tree)
-        // Charcoal has no identity of its own and keeps the Forest fallback.
-        assertStages(ThemeId.DARK, tree)
     }
 
     @Test
@@ -89,7 +87,6 @@ class ProgressFormatTest {
             ProgressTreeStage.ROOTED to Res.string.progress_garden_stage_reef_rooted,
         )
         assertStages(ThemeId.OCEAN, garden)
-        assertStages(ThemeId.OCEAN_LIGHT, garden)
     }
 
     @Test

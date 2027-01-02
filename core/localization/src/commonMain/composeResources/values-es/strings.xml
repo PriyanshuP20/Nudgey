@@ -6,8 +6,6 @@
     <string name="nav_home">Inicio</string>
     <string name="nav_settings">Ajustes</string>
 
-    <string name="home_title">Inicio</string>
-    <string name="home_refresh">Actualizar</string>
     <!-- Global status banners (UI-06) -->
     <string name="status_offline_title">Estás sin conexión</string>
     <string name="status_offline_body">El contenido guardado sigue disponible.</string>
@@ -27,7 +25,6 @@
     <string name="status_details">Detalles</string>
     <string name="status_hide_details">Ocultar detalles</string>
 
-    <string name="home_empty">Aún no hay publicaciones.</string>
     <string name="validation_name_required">Introduce tu nombre.</string>
     <string name="validation_email_required">Introduce tu correo electrónico.</string>
     <string name="validation_email_invalid">Introduce un correo electrónico válido.</string>
@@ -45,32 +42,22 @@
     <string name="error_invalid_credentials">Correo o contraseña no válidos</string>
     <string name="error_email_in_use">Ya existe una cuenta con este correo</string>
     <string name="error_weak_password">La contraseña es demasiado débil</string>
-    <string name="error_user_not_found">Cuenta no encontrada</string>
     <string name="error_session_expired">La sesión expiró; inicia sesión de nuevo</string>
 
     <string name="auth_welcome">Bienvenido de nuevo</string>
     <string name="auth_create_account">Crear cuenta</string>
-    <string name="auth_name_optional">Nombre (opcional)</string>
     <string name="auth_email">Correo electrónico</string>
     <string name="auth_password">Contraseña</string>
     <string name="auth_sign_in">Iniciar sesión</string>
-    <string name="auth_sign_up">Registrarse</string>
     <string name="auth_toggle_sign_in">¿Ya tienes cuenta? Inicia sesión</string>
     <string name="auth_toggle_sign_up">¿Eres nuevo? Crea una cuenta</string>
-    <string name="auth_on_device_hint">Cuenta en el dispositivo: solo se guarda aquí.</string>
     <string name="validation_email_password_required">El correo y la contraseña son obligatorios</string>
 
     <string name="settings_title">Ajustes</string>
-    <string name="settings_signed_in_as">Sesión iniciada como</string>
-    <string name="settings_open_access">Acceso abierto</string>
-    <string name="settings_open_access_desc">La autenticación está desactivada (modo abierto).</string>
     <string name="settings_notifications_granted">Permiso de notificaciones concedido</string>
     <string name="settings_notifications_not_granted">Permiso de notificaciones no concedido</string>
     <string name="settings_notifications_enable">Activar notificaciones</string>
     <string name="settings_notifications_blocked_hint">Las notificaciones están bloqueadas en los Ajustes de Android. Abre los ajustes del sistema para permitirlas.</string>
-    <string name="settings_send_test_notification">Enviar notificación de prueba</string>
-    <string name="settings_sign_out">Cerrar sesión</string>
-    <string name="settings_debug">Depuración</string>
     <string name="settings_telemetry">Telemetría</string>
     <string name="settings_telemetry_consent">Analítica de uso</string>
     <string name="settings_telemetry_consent_desc">Comparte datos de uso anónimos e informes de fallos. Desactivado de forma predeterminada.</string>
@@ -81,23 +68,10 @@
     <string name="settings_overridden">Anulado localmente</string>
     <string name="settings_language">Idioma</string>
     <string name="language_system">Predeterminado del sistema</string>
-    <string name="notification_title">Nudgey</string>
-    <string name="notification_body">Las notificaciones funcionan. Toca para abrir Ajustes.</string>
     <string name="all_features_disabled">Todas las funciones están desactivadas.</string>
     <string name="reset_feature_overrides">Restablecer anulaciones</string>
 
     <!-- Home showcase -->
-    <string name="home_showcase_title">Demostración</string>
-    <string name="home_showcase_pipeline">API remota → SQLDelight → UI</string>
-    <plurals name="home_loaded_count">
-        <item quantity="one">%1$d publicación en caché</item>
-        <item quantity="other">%1$d publicaciones en caché</item>
-    </plurals>
-    <string name="home_action_refresh">Actualizar</string>
-    <string name="home_action_notify">Enviar notificación</string>
-    <string name="home_action_settings">Abrir Ajustes</string>
-    <string name="home_action_log_event">Registrar evento</string>
-    <string name="home_demo_notification_body">Esta notificación viene de la demo de Inicio. Toca para abrir Ajustes.</string>
 
     <!-- Settings showcase -->
     <string name="settings_search_hint">Buscar ajustes</string>
@@ -135,8 +109,6 @@
     <string name="theme_fire_report_subtitle">El fuego de esta semana de un vistazo.</string>
     <string name="theme_fire_report_stage">Ascua</string>
     <string name="theme_fire_report_share_body">Me concentré durante %1$s en %2$d sesiones esta semana. Mejor franja: %3$s. Actividad principal: %4$s. Racha de %5$d días. Ascua: Nivel %6$d · %7$s. #Nudgey</string>
-    <string name="theme_fire_mood_low">Brasa baja hoy</string>
-    <string name="theme_fire_mood_high">Brasa alta hoy</string>
     <string name="theme_fire_reset_title">Tu ascua se atenuó</string>
     <string name="theme_fire_reset_body">Una pausa es parte del ritmo. Tu mejor racha es de %1$d días: enciende una nueva ascua hoy.</string>
     <string name="theme_fire_reset_action">Encender una nueva ascua</string>
@@ -147,15 +119,11 @@
     <string name="theme_light_break_title_short">Toma un breve descanso</string>
     <string name="theme_light_break_title_long">Toma un descanso más largo</string>
     <string name="theme_light_break_body">Apártate de la pantalla. Deja descansar tu atención.</string>
-    <string name="theme_ocean_light">Océano claro</string>
-    <string name="theme_light">Claro simple</string>
-    <string name="theme_dark">Carbón</string>
-    <string name="theme_dark_plain">Oscuro simple</string>
-    <string name="settings_about">Acerca de esta muestra</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark_plain">Oscuro</string>
     <string name="settings_about_auth">Modo de autenticación</string>
     <string name="settings_about_telemetry">Modo de telemetría</string>
     <string name="settings_about_api">URL base de la API</string>
-    <string name="settings_deep_link_demo">Demo de enlace profundo</string>
     <string name="settings_deep_link_home">Abrir Inicio con nudgey://home</string>
 
     <!-- Splash -->
@@ -188,22 +156,10 @@
 
     <!-- Home -->
     <string name="brand_name">Nudgey</string>
-    <string name="home_brand_tagline">Un poco más de ti.</string>
-    <string name="home_headline_top">Haz espacio</string>
-    <string name="home_headline_bottom">para la vida.</string>
-    <string name="home_subtitle">Pequeños pasos hoy, un mañana más brillante.</string>
     <string name="tide_reset_title">La marea cambió</string>
     <string name="tide_reset_body">Una pausa es parte del ritmo. Tu mejor racha es de %1$d días: empieza una nueva marea hoy.</string>
     <string name="tide_reset_action">Empezar una nueva marea</string>
     <string name="tide_reset_later">Ahora no</string>
-    <string name="home_check_in_title">¿Cómo llegas hoy?</string>
-    <string name="home_check_in_hint">Toca una opción para ajustar las ideas de hoy.</string>
-    <string name="home_check_in_hint_low">Un plan más suave para hoy.</string>
-    <string name="home_check_in_hint_steady">Un plan equilibrado para hoy.</string>
-    <string name="home_check_in_hint_high">Un plan con más energía para hoy.</string>
-    <string name="home_mood_low">Baja</string>
-    <string name="home_mood_steady">Estable</string>
-    <string name="home_mood_high">Alta</string>
     <string name="home_greeting_morning">Buenos días</string>
     <string name="home_greeting_afternoon">Buenas tardes</string>
     <string name="home_greeting_evening">Buenas noches</string>
@@ -247,9 +203,6 @@
     <string name="nav_progress_new_growth">Nuevo crecimiento en Progreso</string>
 
     <!-- Focus mode -->
-    <string name="focus_mode">MODO ENFOQUE</string>
-    <string name="focus_title">Tiempo para ti.</string>
-    <string name="focus_subtitle">Una mente más tranquila. Un día más brillante.</string>
     <string name="focus_close">Cerrar el modo enfoque</string>
     <string name="focus_pause">Pausar sesión de enfoque</string>
     <string name="focus_resume">Reanudar sesión de enfoque</string>
@@ -261,10 +214,6 @@
     <string name="focus_keep_in_focus">Mantenerme enfocado</string>
     <string name="focus_state_on">Activado</string>
     <string name="focus_state_off">Desactivado</string>
-    <string name="focus_state_permission">Permiso necesario</string>
-    <string name="focus_state_enabling">Activando…</string>
-    <string name="focus_controls_note">Los controles opcionales usan No molestar y un recordatorio activo. Nudgey no puede bloquear otras apps ni todas las alertas.</string>
-    <string name="focus_quote">«La disciplina de hoy es la libertad de mañana.»</string>
     <string name="focus_end_session_title">¿Terminar esta sesión de enfoque?</string>
     <string name="focus_end_session_body">El progreso no se guardará como una sesión completada.</string>
     <string name="focus_end_session">Terminar sesión</string>
@@ -298,47 +247,26 @@
     <string name="focus_error_system">Esa función del sistema no está disponible ahora.</string>
     <string name="focus_try_again">Reintentar</string>
 
-
     <!-- Settings and focus-mode settings -->
     <string name="settings_hero_subtitle">Personaliza Nudgey para tu viaje de enfoque.</string>
     <string name="settings_account">Cuenta</string>
-    <string name="settings_demo_profile_name">Priyanshu Patel</string>
-    <string name="settings_demo_profile_email">priyanshu.patel@gmail.com</string>
-    <string name="settings_premium_title">Nudgey Premium</string>
-    <string name="settings_premium_subtitle">Desbloquea funciones avanzadas</string>
     <string name="settings_focus_experience">Experiencia de enfoque</string>
     <string name="settings_focus_mode">Modo enfoque</string>
     <string name="settings_focus_mode_subtitle">Duración, descansos y comportamiento</string>
     <string name="settings_notifications_title">Notificaciones</string>
     <string name="settings_notifications_subtitle">Recordatorios, alertas y novedades</string>
     <string name="settings_dnd_title">No molestar</string>
-    <string name="settings_dnd_subtitle">Minimiza las interrupciones</string>
-    <string name="settings_keep_focus_title">Mantener el enfoque</string>
-    <string name="settings_keep_focus_subtitle">Límites de apps y protección</string>
     <string name="settings_personalization">Personalización</string>
     <string name="settings_appearance_subtitle">Tema, color y pantalla</string>
     <string name="settings_language_short">Aa</string>
     <string name="settings_language_subtitle">Idioma y tamaño del texto</string>
-    <string name="settings_backgrounds">Fondos</string>
-    <string name="settings_backgrounds_subtitle">Elige tu entorno de enfoque</string>
-    <string name="settings_widgets">Widgets</string>
-    <string name="settings_widgets_subtitle">Widgets de pantalla de inicio</string>
     <string name="settings_data_privacy">Datos y privacidad</string>
-    <string name="settings_privacy_title">Privacidad y datos</string>
     <string name="settings_privacy_subtitle">Tus datos, nuestro compromiso</string>
-    <string name="settings_backup_title">Copia de seguridad y sincronización</string>
-    <string name="settings_backup_subtitle">Mantén tu progreso a salvo</string>
     <string name="settings_about_row">Acerca de Nudgey</string>
     <string name="settings_about_subtitle">Detalles y configuración de la app</string>
     <string name="settings_developer_subtitle">Indicadores y diagnósticos</string>
     <string name="settings_developer">Herramientas de desarrollo</string>
     <string name="settings_developer_dialog_title">Herramientas de desarrollo</string>
-    <string name="settings_profile_dialog_title">Tu perfil</string>
-    <string name="settings_profile_dialog_body">Tu viaje de enfoque se guarda de forma segura en este dispositivo.</string>
-    <string name="settings_premium_dialog_body">Profundiza con estadísticas avanzadas, entornos personalizados y más.</string>
-    <string name="settings_premium_benefit_1">Estadísticas de enfoque avanzadas</string>
-    <string name="settings_premium_benefit_2">Entornos de bosque exclusivos</string>
-    <string name="settings_premium_benefit_3">Horarios personalizados ilimitados</string>
     <string name="settings_digest_title">Resumen de notificaciones</string>
     <string name="settings_digest_desc">Agrupa las novedades de baja prioridad en una sola notificación.</string>
     <string name="settings_digest_daily">Diario</string>
@@ -361,16 +289,6 @@
     <string name="settings_dnd_open_denied">Permitir acceso</string>
     <string name="settings_dnd_dialog_body">Permite que Nudgey silencie distracciones durante el enfoque. Android requiere acceso a la política de notificaciones.</string>
     <string name="settings_dnd_open">Abrir ajustes de No molestar</string>
-    <string name="settings_keep_dialog_title">Mantener el enfoque</string>
-    <string name="settings_keep_dialog_body">Mantén el recordatorio y los controles de No molestar disponibles durante una sesión. Actívalo desde la pantalla de enfoque.</string>
-    <string name="settings_backgrounds_dialog_title">Fondos</string>
-    <string name="settings_backgrounds_dialog_body">Pronto habrá nuevos entornos de enfoque. Tu tema de bosque actual siempre está disponible.</string>
-    <string name="settings_widgets_dialog_title">Widgets</string>
-    <string name="settings_widgets_dialog_body">Los widgets de pantalla de inicio están en camino. Por ahora, inicia una sesión desde Nudgey o la notificación.</string>
-    <string name="settings_privacy_dialog_title">Privacidad y datos</string>
-    <string name="settings_privacy_dialog_body">Las sesiones y preferencias se guardan en este dispositivo. Nudgey no vende tus datos.</string>
-    <string name="settings_backup_dialog_title">Copia de seguridad y sincronización</string>
-    <string name="settings_backup_dialog_body">Tu progreso se guarda localmente. La copia en la nube y la sincronización no están activadas.</string>
     <string name="settings_about_dialog_title">Acerca de Nudgey</string>
     <string name="settings_about_dialog_body">Nudgey te ayuda a hacer espacio para un día más tranquilo e intencional.</string>
     <string name="settings_about_version">Versión %1$s (compilación %2$s)</string>
@@ -378,13 +296,10 @@
     <string name="settings_about_licences_body">Kotlin, Jetpack Compose, Koin, SQLDelight, Coil, Ktor y las tipografías Manrope e Inter, usados con sus respectivas licencias de código abierto.</string>
     <string name="settings_copy_diagnostics">Copiar diagnóstico</string>
     <string name="settings_diagnostics_copied">Diagnóstico copiado</string>
-    <string name="settings_version_label">Versión</string>
-    <string name="settings_open_access_short">Acceso abierto</string>
     <string name="settings_back">Atrás</string>
     <string name="settings_close">Cerrar</string>
     <string name="settings_cancel">Cancelar</string>
     <string name="settings_save">Guardar</string>
-    <string name="settings_coming_soon">Próximamente</string>
     <string name="settings_app_icon">Icono de la app</string>
     <string name="settings_app_icon_hint">Elige el icono que aparece en tu pantalla de inicio.</string>
     <string name="settings_app_icon_classic">Clásico</string>
@@ -475,7 +390,6 @@
     <string name="focus_settings_long_break_desc">Toma un descanso más largo después de varias sesiones.</string>
     <string name="focus_settings_custom">Personalizado</string>
     <string name="focus_settings_min">min</string>
-    <string name="focus_settings_sessions">sesiones</string>
     <string name="focus_settings_custom_session_title">Duración personalizada</string>
     <string name="focus_settings_custom_break_title">Duración del descanso</string>
     <string name="focus_settings_custom_interval_title">Intervalo personalizado</string>
@@ -502,40 +416,21 @@
     <string name="focus_settings_sound_volume">Volumen</string>
     <string name="focus_settings_sound_media_note">Usa el volumen multimedia del dispositivo.</string>
     <string name="focus_settings_sound_percent">%1$d%</string>
-    <string name="focus_settings_quotes">Mostrar frases motivadoras</string>
-    <string name="focus_settings_quotes_desc">Muestra una frase nueva en cada sesión.</string>
+    <string name="focus_sound_mute">Silenciar sonido de enfoque</string>
+    <string name="focus_sound_unmute">Activar sonido de enfoque</string>
     <string name="focus_settings_ambient">Animación ambiental</string>
     <string name="focus_settings_ambient_desc">Muestra hojas y partículas flotantes.</string>
     <string name="focus_settings_screen_awake">Mantener pantalla encendida</string>
     <string name="focus_settings_screen_awake_desc">Mantén la pantalla encendida durante el enfoque.</string>
-    <string name="focus_settings_advanced">Avanzado</string>
-    <string name="focus_settings_auto_schedule">Iniciar sesión automáticamente</string>
-    <string name="focus_settings_auto_schedule_desc">Comienza el modo enfoque a una hora programada.</string>
-    <string name="focus_settings_schedule">Programar hora de enfoque</string>
-    <string name="focus_settings_schedule_desc">Configura un horario diario o semanal.</string>
-    <string name="focus_settings_end_exit">Finalizar sesión al salir</string>
-    <string name="focus_settings_end_exit_desc">Finaliza la sesión si sales de la app.</string>
-    <string name="focus_settings_schedule_dialog_title">Programar hora de enfoque</string>
-    <string name="focus_settings_schedule_off">Desactivado</string>
-    <string name="focus_settings_schedule_daily">Todos los días</string>
-    <string name="focus_settings_schedule_weekdays">Entre semana</string>
-    <string name="focus_settings_schedule_summary_off">Sin programar</string>
-    <string name="focus_settings_schedule_summary_daily">Todos los días · 9:00</string>
-    <string name="focus_settings_schedule_summary_weekdays">Entre semana · 9:00</string>
     <string name="focus_settings_about_title">Acerca del modo enfoque</string>
     <string name="focus_settings_about_body">El modo enfoque te ayuda a estar presente y productivo reduciendo distracciones y creando mejores hábitos. Ajusta la configuración a tu flujo de trabajo.</string>
-    <string name="focus_settings_minutes_value">%1$d min</string>
-    <string name="focus_settings_close">Cerrar</string>
     <plurals name="focus_settings_sessions_label">
         <item quantity="one">sesión</item>
         <item quantity="other">sesiones</item>
     </plurals>
 
-
     <!-- Profile and journey -->
     <string name="profile_tagline">Sé constante, sigue creciendo.</string>
-    <string name="profile_edit">Detalles del perfil</string>
-    <string name="profile_view">Ver perfil</string>
     <string name="profile_companion_title">Tu compañero de marea</string>
     <string name="profile_companion_subtitle">Un pequeño amigo para tu camino de enfoque.</string>
     <string name="profile_companion_jellyfish">Medusa</string>
@@ -550,36 +445,13 @@
     <string name="profile_duration_hours_minutes">%1$dh %2$dm</string>
     <string name="profile_duration_hours">%1$dh</string>
     <string name="profile_duration_minutes">%1$dm</string>
-    <string name="profile_tree_title">Tu árbol de enfoque</string>
-    <string name="profile_tree_body">Sigue enfocándote para hacer crecer tu árbol y desbloquear nuevas etapas.</string>
-    <string name="profile_tree_level">Nivel %1$d · %2$s</string>
-    <string name="profile_tree_progress">%1$d / %2$d sesiones</string>
-    <string name="profile_tree_next_level">%1$d sesiones hasta el nivel %2$d</string>
     <string name="profile_tree_stage_seedling">Brote</string>
     <string name="profile_tree_stage_growing">Creciendo</string>
     <string name="profile_tree_stage_flourishing">Floreciente</string>
     <string name="profile_tree_stage_blooming">En flor</string>
     <string name="profile_tree_stage_rooted">Arraigado</string>
-    <string name="profile_achievements">Logros</string>
-    <string name="profile_achievements_desc">Consulta tus insignias e hitos</string>
-    <string name="profile_statistics">Estadísticas</string>
-    <string name="profile_statistics_desc">Información detallada de tu enfoque</string>
-    <string name="today_title">Hoy</string>
-    <string name="today_dismiss">Cerrar Hoy</string>
-    <string name="today_focus_title">Una sesión de concentración</string>
     <string name="today_focus_minutes">%1$d minutos</string>
-    <string name="today_streak">Racha de %1$d días</string>
-    <string name="today_reason_recover">Una sesión más corta y suave para un día de poca energía.</string>
-    <string name="today_reason_habit">Una sesión pequeña para mantener el hábito.</string>
-    <string name="today_reason_wind_down">Una sesión tranquila para relajarte.</string>
-    <string name="today_reason_reset">Un reinicio corto antes de volver al móvil.</string>
-    <string name="today_reason_goal_met">Has cumplido el objetivo de hoy. Mantenlo ligero.</string>
     <string name="today_start_focus">Empezar concentración</string>
-    <string name="today_activity_title">Algo diferente</string>
-    <string name="today_try_activity">Probar esto</string>
-    <string name="today_mission_title">Misión de hoy</string>
-    <string name="today_view_mission">Ver misión</string>
-    <string name="today_all_missions_done">Todas las misiones de hoy están completas.</string>
     <string name="help_title">Centro de ayuda</string>
     <string name="help_subtitle">Respuestas breves sobre concentración, privacidad, sincronización y tu cuenta. La búsqueda funciona sin conexión.</string>
     <string name="help_search">Buscar ayuda</string>
@@ -651,32 +523,24 @@
     <string name="app_limits_permission_usage_body">Nudgey necesita el acceso de uso para medir el tiempo en tus apps elegidas. Tus datos de uso se quedan en este dispositivo.</string>
     <string name="app_limits_permission_overlay_title">Permitir mostrarse sobre otras apps</string>
     <string name="app_limits_permission_overlay_body">Permite que Nudgey muestre su pantalla de pausa sobre una app cuando alcances un límite.</string>
+    <string name="app_limits_permission_notifications_title">Permitir notificaciones</string>
+    <string name="app_limits_permission_notifications_body">Nudgey usa notificaciones para recordatorios de límites y como aviso cuando no está activo el permiso para mostrarse sobre otras apps.</string>
     <string name="app_limits_permission_action">Abrir ajustes</string>
     <string name="app_limits_permission_badge">Permiso necesario</string>
     <string name="app_limits_monitoring">El seguimiento está activo</string>
-    <string name="app_limits_permissions_needed">Faltan permisos</string>
-    <string name="app_limits_global_on">Los límites están activos</string>
-    <string name="app_limits_global_off">Los límites están desactivados</string>
-    <string name="app_limits_kill_switch">Nudgey ha pausado los límites.</string>
     <string name="app_limits_limit_reached">Límite alcanzado hoy</string>
     <string name="app_limits_snoozed">Pospuesto</string>
     <string name="app_gate_breathe_seconds">Respira · %1$ds</string>
-    <string name="app_limits_snoozed_until">Pospuesto hasta %1$s</string>
     <string name="app_limits_minutes">%1$d min</string>
     <string name="app_gate_pause_title">Una respiración antes de %1$s</string>
     <string name="app_gate_pause_body">Nota el impulso. No tienes que seguirlo.</string>
     <string name="app_gate_pause_ready">Estoy listo</string>
     <string name="app_gate_pause_skip">Ahora no</string>
-    <string name="app_gate_nudge_title">%1$s puede esperar</string>
-    <string name="app_gate_nudge_body">Has pasado %1$d min aquí hoy. Tu límite es %2$d min.</string>
-    <string name="app_gate_gate_title">%1$s está en pausa</string>
-    <string name="app_gate_gate_body">Has llegado a tu límite de %1$d min hoy. Respira o empieza una sesión.</string>
     <string name="app_gate_start_focus">Pausa y concentración</string>
     <string name="app_gate_no_snoozes">No quedan posposiciones hoy</string>
     <string name="app_gate_snooze">Posponer 5 min</string>
     <string name="app_gate_continue">Continuar igualmente</string>
     <string name="app_gate_dismiss">Cerrar</string>
-    <string name="app_gate_left">restantes hoy</string>
     <string name="app_gate_usage_heading">Hoy</string>
     <string name="app_gate_breathe">Respira</string>
     <string name="app_gate_breath_in">Inhala</string>
@@ -698,57 +562,21 @@
     <string name="journal_mood_label">Estado</string>
     <string name="journal_tag_label">Etiqueta</string>
     <string name="journal_intention">Intención</string>
-    <string name="journal_energy">Energía</string>
     <string name="journal_no_intention">Sin intención registrada</string>
     <string name="journal_view_all">Ver todo</string>
     <string name="journal_detail_title">Entrada del diario</string>
     <string name="journal_count">%1$d entradas</string>
     <string name="profile_history">Historial de enfoque</string>
     <string name="profile_history_desc">Tus sesiones y progreso anteriores</string>
-    <string name="profile_goals">Objetivos</string>
-    <string name="profile_goals_desc">Establece y gestiona tus objetivos</string>
-    <string name="profile_achievements_title">Logros</string>
-    <string name="profile_achievements_progress">%1$d de %2$d desbloqueados</string>
-    <string name="profile_achievement_first_title">Primer paso</string>
-    <string name="profile_achievement_first_desc">Completa tu primera sesión de enfoque.</string>
-    <string name="profile_achievement_ten_title">Diez sesiones</string>
-    <string name="profile_achievement_ten_desc">Completa 10 sesiones de enfoque.</string>
-    <string name="profile_achievement_hour_title">Una hora de enfoque</string>
-    <string name="profile_achievement_hour_desc">Enfócate 60 minutos en total.</string>
-    <string name="profile_achievement_week_title">Racha semanal</string>
-    <string name="profile_achievement_week_desc">Alcanza una racha de 7 días.</string>
-    <string name="profile_achievement_twenty_five_title">Veinticinco</string>
-    <string name="profile_achievement_twenty_five_desc">Completa 25 sesiones de enfoque.</string>
-    <string name="profile_achievement_century_title">Centenario</string>
-    <string name="profile_achievement_century_desc">Completa 100 sesiones de enfoque.</string>
-    <string name="profile_achievement_locked">Bloqueado</string>
-    <string name="profile_achievement_unlocked">Desbloqueado</string>
-    <string name="profile_statistics_title">Estadísticas</string>
-    <string name="profile_statistics_weekly">Últimos 7 días</string>
-    <string name="profile_statistics_empty">Completa una sesión para ver tu actividad.</string>
-    <string name="profile_history_title">Historial de enfoque</string>
     <string name="profile_history_empty">Completa una sesión de enfoque para verla aquí.</string>
     <string name="profile_history_duration">%1$d min</string>
     <string name="profile_history_today">Hoy</string>
     <string name="profile_history_yesterday">Ayer</string>
-    <string name="profile_goal_title">Objetivo diario de enfoque</string>
-    <string name="profile_goal_body">Elige una meta de sesiones enfocadas cada día.</string>
-    <string name="profile_goal_progress">Hoy · %1$d de %2$d sesiones</string>
-    <string name="profile_tree_dialog_title">Tu árbol de enfoque</string>
-    <string name="profile_tree_dialog_body">Tu árbol crece al completar sesiones de enfoque. Sigue así para alcanzar la siguiente etapa.</string>
-    <string name="profile_tree_dialog_progress">%1$d sesiones completadas en esta etapa</string>
     <string name="profile_details_title">Tu perfil</string>
-    <string name="profile_details_body">Tu viaje de enfoque se guarda en este dispositivo.</string>
-    <string name="settings_your_journey">Tu recorrido</string>
     <plurals name="profile_history_days_ago">
         <item quantity="one">hace %1$d día</item>
         <item quantity="other">hace %1$d días</item>
     </plurals>
-    <plurals name="profile_goal_option">
-        <item quantity="one">%1$d sesión al día</item>
-        <item quantity="other">%1$d sesiones al día</item>
-    </plurals>
-
 
     <string name="activity_clear_search">Borrar búsqueda</string>
     <string name="activity_clear_filters">Borrar filtros</string>
@@ -759,8 +587,6 @@
     <string name="progress_garden_empty_body">Completa tu primera sesión de enfoque para plantar el coral.</string>
 
     <!-- Missions -->
-    <string name="missions_title">Misiones</string>
-    <string name="missions_subtitle">Pequeños pasos. Gran progreso.</string>
     <string name="missions_help">Cómo funcionan las misiones</string>
     <string name="missions_help_title">Cómo funcionan las misiones</string>
     <string name="missions_help_body">Completa misiones enfocándote, creando rachas y cuidando hábitos saludables. Las misiones de enfoque y actividad otorgan XP una vez por ciclo; las autoverificaciones no otorgan XP.</string>
@@ -769,7 +595,6 @@
     <string name="missions_reward_xp">+%1$d XP</string>
     <string name="missions_level_dialog_title">Tu nivel de crecimiento</string>
     <string name="missions_level_dialog_body">Gana XP completando misiones. Cada misión otorga XP una vez por ciclo, así que el progreso siempre se gana.</string>
-    <string name="missions_level_next">Siguiente nivel con %1$d XP</string>
     <string name="missions_tab_weekly">Semanal</string>
     <string name="missions_tab_special">Especial</string>
     <string name="missions_weekly_section">Misiones semanales</string>
@@ -796,7 +621,6 @@
     <string name="missions_why_title">¿Por qué importa?</string>
     <string name="missions_detail_completed">Misión completada · +%1$d XP</string>
     <string name="missions_detail_completed_no_xp">Completada</string>
-    <string name="missions_detail_expired">Esta misión ha caducado.</string>
     <string name="missions_status_completed">Completada</string>
     <string name="missions_status_expired">Caducada</string>
     <string name="missions_your_next_mission">TU PRÓXIMA MISIÓN</string>
@@ -908,7 +732,6 @@
     <string name="mission_generic_step2_desc">Mantén las distracciones lejos y deja correr el temporizador.</string>
     <string name="mission_generic_step3_title">Completa la misión</string>
     <string name="mission_generic_step3_desc">Termina la sesión para progresar.</string>
-
 
     <!-- Progress -->
     <string name="progress_title">Progreso</string>
@@ -1024,11 +847,9 @@
     <string name="progress_metric_weekly_goals">Objetivos semanales</string>
     <string name="progress_metric_monthly_goals">Objetivos mensuales</string>
     <string name="progress_metric_habit_days">Días de objetivo</string>
-    <string name="progress_days_value">%1$d días</string>
     <string name="progress_change_vs_previous">vs periodo anterior</string>
     <string name="progress_change_unavailable">Primera semana</string>
     <string name="progress_change_unavailable_note">Tu primera semana empieza aquí. Sigue enfocándote y te mostraremos cómo se compara.</string>
-    <string name="progress_insight_no_data">Tu primer enfoque inicia la historia.</string>
     <string name="progress_first_week_title">Tu primera semana empieza aquí</string>
     <string name="progress_first_week_body">Con una sesión de enfoque es suficiente para empezar. Iremos completando las tendencias.</string>
     <string name="progress_empty_best_time">Unas cuantas sesiones revelarán tu mejor momento.</string>
@@ -1045,7 +866,6 @@
     <string name="progress_change_days_down">-%1$d días</string>
     <string name="progress_change_days_flat">0 días</string>
     <string name="progress_all_time">Todo el tiempo</string>
-    <string name="progress_personal_best">Mejor racha: %1$d días</string>
     <string name="progress_focus_tree">Tu árbol de enfoque</string>
     <string name="progress_focus_tree_desc">Sigue enfocándote para hacer crecer tu árbol y desbloquear nuevas etapas.</string>
     <string name="progress_tree_level">Nivel %1$d · %2$s</string>
@@ -1058,12 +878,6 @@
     <string name="progress_chart_time">Tiempo</string>
     <string name="progress_chart_sessions">Sesiones</string>
     <string name="progress_key_insights">Ideas clave</string>
-    <string name="progress_insight_mood_low_title">Marea baja hoy</string>
-    <string name="progress_insight_mood_low_body">Un plan más suave: música, lectura y un estiramiento suave.</string>
-    <string name="progress_insight_mood_steady_title">Estable hoy</string>
-    <string name="progress_insight_mood_steady_body">Un plan equilibrado con espacio para concentrarte.</string>
-    <string name="progress_insight_mood_high_title">Marea alta hoy</string>
-    <string name="progress_insight_mood_high_body">Un plan con más energía: caminar o estirarte.</string>
     <string name="progress_see_all">Ver todo</string>
     <string name="progress_view_all">Ver todo</string>
     <string name="progress_insight_more_time">%1$d% más tiempo de enfoque</string>
@@ -1186,9 +1000,7 @@
     <string name="progress_calendar_previous">Mes anterior</string>
     <string name="progress_calendar_next">Mes siguiente</string>
     <string name="progress_milestone_dialog_title">Hitos de racha</string>
-    <string name="progress_streak_insights_dialog_title">Ideas de racha</string>
     <string name="progress_insight_dialog_title">Idea</string>
-    <string name="progress_goal_detail_title">Detalles del objetivo</string>
     <string name="progress_chart_week">S%1$d</string>
     <plurals name="progress_days"><item quantity="one">1 día</item><item quantity="other">%1$d días</item></plurals>
     <plurals name="progress_sessions_count"><item quantity="one">%1$d sesión</item><item quantity="other">%1$d sesiones</item></plurals>
@@ -1196,8 +1008,6 @@
     <string name="progress_insight_same_time_body">Comparado con el periodo anterior. Sigue así.</string>
     <string name="progress_goal_decrease">Reducir objetivo diario</string>
     <string name="progress_goal_increase">Aumentar objetivo diario</string>
-    <string name="nav_focus">Enfoque</string>
-    <string name="nav_profile">Perfil</string>
     <string name="nav_badge_unread">%1$d sin leer</string>
 
     <!-- Activities -->
@@ -1207,7 +1017,6 @@
     <string name="activity_search_placeholder">Buscar actividades…</string>
     <string name="activity_search_clear">Borrar búsqueda</string>
     <string name="activity_filter">Filtrar actividades</string>
-    <string name="activity_categories">Categorías</string>
     <string name="activity_category_all">Todo</string>
     <string name="activity_category_move">Mover</string>
     <string name="activity_category_create">Crear</string>
@@ -1242,7 +1051,6 @@
     <string name="activity_empty_filter_body">Prueba otra categoría o duración.</string>
     <string name="activity_empty_saved_title">Aún no hay nada guardado</string>
     <string name="activity_empty_saved_body">Toca el corazón de una actividad para guardarla.</string>
-    <string name="activity_error_title">Las actividades no están disponibles</string>
     <string name="activity_error_body">Inténtalo de nuevo.</string>
     <string name="activity_favorite_error">No se pudo guardar esta actividad.</string>
     <string name="activity_minutes">%1$d min</string>
@@ -1274,7 +1082,6 @@
     <string name="activity_session_end_body">Tu pausa no contará como completada.</string>
     <string name="activity_session_keep_going">Seguir</string>
     <string name="activity_session_guidance">Un poco de guía</string>
-    <string name="activity_session_time_up">Se acabó el tiempo. Bien hecho.</string>
     <string name="activity_completed_title">¡Buen trabajo!</string>
     <string name="activity_completed_subtitle">Tomaste una pausa consciente</string>
     <string name="activity_completed_body">Un pequeño paso, una gran diferencia. Sigue eligiendo actividades que te hagan sentir bien.</string>
@@ -1286,10 +1093,7 @@
     <string name="activity_find_another">Buscar otra actividad</string>
     <string name="activity_completion_not_found">Pausa no encontrada</string>
     <string name="activity_completion_not_found_body">No se pudo cargar esta pausa.</string>
-    <string name="activity_filter_title">Filtrar por categoría</string>
-    <string name="activity_filter_apply">Mostrar actividades</string>
     <string name="activity_close">Cerrar</string>
-    <string name="activity_saved_activities">Actividades guardadas</string>
     <string name="activity_walk_title">Sal a caminar</string>
     <string name="activity_walk_short">Aire fresco, una mente más clara y un impulso de energía.</string>
     <string name="activity_walk_why">Un paseo corto reduce el estrés, mejora la concentración, anima el ánimo y te da una nueva perspectiva.</string>
@@ -1420,7 +1224,6 @@
     <string name="notifications_explore_body">Prueba una actividad para mantener el buen impulso.</string>
     <string name="notifications_group_today">Hoy</string>
     <string name="notifications_group_yesterday">Ayer</string>
-    <string name="notifications_group_earlier">Anteriores</string>
     <string name="notifications_group_older">Más antiguas</string>
     <string name="notifications_just_now">Ahora mismo</string>
     <string name="notifications_minutes_ago">Hace %1$d min</string>
@@ -1431,12 +1234,7 @@
     <string name="notifications_view_all">Ver todo</string>
     <string name="notifications_mark_all_read">Marcar todo como leído</string>
     <string name="notifications_clear_all">Borrar todas las notificaciones</string>
-    <string name="notifications_clear_all_title">¿Borrar todas las notificaciones?</string>
-    <string name="notifications_clear_all_body">Esto borra tu historial de notificaciones en la app.</string>
     <string name="notifications_cleared">Notificaciones borradas</string>
-    <string name="notifications_undo">Deshacer</string>
-    <string name="notifications_clear">Borrar</string>
-    <string name="notifications_cancel">Cancelar</string>
     <string name="notifications_mark_read">Marcar como leído</string>
     <string name="notifications_mark_unread">Marcar como no leído</string>
     <string name="notifications_delete">Eliminar</string>
@@ -1445,8 +1243,6 @@
     <string name="notifications_action_start">Empezar ahora</string>
     <string name="notifications_action_view_progress">Ver progreso</string>
     <string name="notifications_action_start_focus">Iniciar enfoque</string>
-    <string name="notifications_not_now">Ahora no</string>
-    <string name="notifications_loading">Cargando notificaciones…</string>
     <string name="notifications_error_title">No se pudieron cargar las notificaciones</string>
     <string name="notifications_error_body">Inténtalo de nuevo.</string>
     <string name="notifications_unread">Notificación sin leer</string>
@@ -1457,8 +1253,6 @@
     <string name="notifications_focus_body">Te concentraste durante %1$d min. Da un paseo corto o prueba una actividad.</string>
     <string name="notifications_activity_title">Pausa consciente completada</string>
     <string name="notifications_activity_body">Completaste %1$s. Mantén el buen impulso.</string>
-    <string name="home_headline_for">para</string>
-    <string name="home_headline_life">la vida.</string>
 
     <!-- Focus break flow -->
     <string name="focus_break_eyebrow">PAUSA CONSCIENTE</string>
@@ -1474,12 +1268,6 @@
     <string name="focus_breath_hold">Mantén</string>
     <string name="focus_breath_out">Exhala</string>
     <string name="focus_breath_paused">Respira con calma</string>
-    <string name="focus_intention_title">¿En qué te vas a enfocar?</string>
-    <string name="focus_intention_placeholder">Una intención clara</string>
-    <string name="focus_intention_energy">Energía ahora</string>
-    <string name="focus_energy_low">Baja</string>
-    <string name="focus_energy_steady">Estable</string>
-    <string name="focus_energy_high">Alta</string>
     <string name="focus_preset_title">Ritmo de sesión</string>
     <string name="focus_preset_subtitle">Elige un ritmo y ajústalo abajo.</string>
     <string name="focus_preset_classic">Clásico</string>
@@ -1487,7 +1275,6 @@
     <string name="focus_preset_sprint">Sprint</string>
     <string name="focus_preset_custom">Personalizado</string>
     <string name="focus_preset_value">%1$d / %2$d min</string>
-    <string name="focus_preset_custom_desc">Tu propia duración y descanso</string>
     <string name="focus_intention_pill">Enfocado en %1$s</string>
     <string name="focus_intention_completed">Te enfocaste en %1$s</string>
     <string name="focus_tag_title">Etiqueta esta sesión (opcional)</string>
@@ -1535,9 +1322,6 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="settings_guest_delete_local_desc">Elimina tu progreso de invitado de este dispositivo</string>
     <string name="settings_guest_logout_create">Crear cuenta</string>
     <string name="settings_guest_logout_confirm">Cerrar sesión igualmente</string>
-    <string name="auth_guest_upgrade_title">Conserva tu progreso.</string>
-    <string name="auth_guest_upgrade_subtitle">Crea una cuenta para que tus sesiones de invitado te acompañen.</string>
-    <string name="auth_guest_transplant_hint">Tu bosque te acompaña: el tiempo de enfoque, la racha y el crecimiento pasan a tu cuenta.</string>
     <string name="auth_guest_create_caption">Tus sesiones y tu progreso de invitado se conservan.</string>
     <string name="auth_guest_signin_caption">Tú decides si quieres conservar tu progreso de invitado.</string>
     <string name="auth_guest_signin_warning">Iniciar sesión en una cuenta existente puede reemplazar tu progreso de invitado. Después elegirás qué conservar.</string>
@@ -1601,14 +1385,9 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="settings_account_delete_failed">No se pudo eliminar tu cuenta.</string>
 
     <!-- Auth screen copy -->
-    <string name="auth_stay_mindful">Mantente presente.</string>
-    <string name="auth_screen_subtitle">Crea una rutina de pantalla más saludable.</string>
-    <string name="auth_continue">Continuar</string>
-    <string name="auth_auto_account">Iniciaremos sesión o crearemos una cuenta automáticamente.</string>
-    <string name="auth_signin_caption">Inicia sesión con tu cuenta existente.</string>
+    <string name="auth_sync_hint">Sincroniza tu progreso en todos tus dispositivos.</string>
     <string name="auth_forgot_password">¿Olvidaste tu contraseña?</string>
     <string name="auth_reset_sent">Si existe una cuenta con ese correo, enviaremos un enlace para restablecerla.</string>
-    <string name="auth_signup_caption">Tu nombre y correo aparecerán en tu perfil.</string>
     <string name="auth_or">O</string>
     <string name="auth_continue_google">Continuar con Google</string>
     <string name="auth_google_link_title">Conecta Google a tu cuenta</string>
@@ -1616,15 +1395,12 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="auth_google_link_action">Conectar Google</string>
     <string name="auth_google_link_cancel">Ahora no</string>
     <string name="auth_continue_guest">Continuar como invitado</string>
-    <string name="auth_progress_synced">Progreso sincronizado</string>
-    <string name="auth_across_devices">Úsalo en todos tus dispositivos</string>
     <string name="auth_legal_prefix">Al continuar, aceptas nuestros</string>
     <string name="auth_legal_and">y</string>
     <string name="auth_terms">Términos del servicio</string>
     <string name="auth_privacy">Política de privacidad</string>
     <string name="auth_show_password">Mostrar contraseña</string>
     <string name="auth_hide_password">Ocultar contraseña</string>
-    <string name="auth_google_unavailable">El inicio de sesión con Google no está disponible en este dispositivo.</string>
     <string name="update_required_title">Actualización necesaria</string>
     <string name="update_required_body">Esta versión de Nudgey ya no es compatible. Actualiza para seguir usando la app.</string>
     <string name="update_soft_title">Actualización disponible</string>
@@ -1632,11 +1408,8 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="update_now">Actualizar ahora</string>
     <string name="update_later">Ahora no</string>
     <string name="settings_terms_title">Términos del servicio</string>
-    <string name="settings_terms_subtitle">Lee los términos que se aplican a Nudgey</string>
     <string name="settings_support_title">Contactar con soporte</string>
-    <string name="settings_support_subtitle">littlebridge.team@gmail.com</string>
     <string name="settings_legal_privacy_title">Política de privacidad</string>
-    <string name="settings_legal_privacy_subtitle">Cómo se guardan y tratan tus datos</string>
     <string name="settings_avatar_save_failed">No se pudo guardar esa foto.</string>
     <string name="premium_first_session_title">Tu primera sesión</string>
     <string name="premium_first_session_body">Elegiste %1$s. Empecemos suavemente.</string>
@@ -1665,8 +1438,6 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="activity_energy_prompt">Elige tu energía</string>
     <string name="activity_time_prompt">¿Cuánto tiempo tienes?</string>
     <string name="activity_today">Hoy</string>
-    <string name="activity_trail_complete">Sendero completado</string>
-    <string name="activity_trails_title">Explora senderos</string>
     <string name="activity_tried">Probadas</string>
     <string name="missions_level_details_cta">Ver detalles del nivel</string>
     <string name="missions_level_next_remaining">%1$d XP para el siguiente nivel</string>
@@ -1709,9 +1480,6 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
         <item quantity="one">1 elemento</item>
         <item quantity="other">%1$d elementos</item>
     </plurals>
-    <string name="notifications_show_all">Ver todo</string>
-    <string name="notifications_show_all_for">Ver todo %1$d: %2$s</string>
-    <string name="notifications_show_less">Ver menos</string>
     <string name="notifications_view">Ver</string>
     <string name="notifications_view_details">Ver detalles</string>
     <string name="notifications_settings">Ajustes de notificaciones</string>

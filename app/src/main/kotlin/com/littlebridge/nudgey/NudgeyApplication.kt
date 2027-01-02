@@ -6,11 +6,6 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
-import androidx.work.BackoffPolicy
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
@@ -19,7 +14,6 @@ import com.littlebridge.nudgey.core.domain.notification.NotificationDigestSettin
 import com.littlebridge.nudgey.core.analytics.TelemetryConsent
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.di.appModules
-import com.littlebridge.nudgey.sync.SyncWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,7 +22,6 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
-import java.util.concurrent.TimeUnit
 import okio.Path.Companion.toOkioPath
 
 class NudgeyApplication : Application(), SingletonImageLoader.Factory {
@@ -49,7 +42,7 @@ class NudgeyApplication : Application(), SingletonImageLoader.Factory {
         val telemetryEnabled = koin.get<TelemetryConsent>().isGranted()
         koin.get<AnalyticsService>().setCollectionEnabled(telemetryEnabled)
         koin.get<CrashReporter>().setCollectionEnabled(telemetryEnabled)
-        schedulePeriodicSync()
+        cancelLegacyPeriodicSync()
         runCatching {
             koin.get<NotificationDigestScheduler>().schedule(
                 koin.get<NotificationDigestSettings>().load(),
@@ -76,18 +69,18 @@ class NudgeyApplication : Application(), SingletonImageLoader.Factory {
             }
             .build()
 
-    private fun schedulePeriodicSync() {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
-            .build()
-        val request = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES)
-            .setConstraints(constraints)
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-            .build()
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "nudgey-periodic-sync",
-            ExistingPeriodicWorkPolicy.KEEP,
-            request,
-        )
+    /**
+     * Sync is event-driven (writes, connectivity return, manual retry); remove
+     * the old 15-minute periodic worker that woke the free backend and radio
+     * even when nothing changed.
+     */
+    private fun cancelLegacyPeriodicSync() {
+        runCatching {
+            WorkManager.getInstance(this).cancelUniqueWork(LEGACY_PERIODIC_SYNC_WORK)
+        }
+    }
+
+    private companion object {
+        const val LEGACY_PERIODIC_SYNC_WORK = "nudgey-periodic-sync"
     }
 }

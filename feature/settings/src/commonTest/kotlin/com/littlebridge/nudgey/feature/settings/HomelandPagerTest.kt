@@ -13,17 +13,20 @@ class HomelandPagerTest {
         assertEquals(pages.size, pages.toSet().size) // no duplicates
     }
 
-    @Test fun `living worlds come before the plain fallbacks and every theme appears once`() {
+    @Test fun `living worlds come before the neutral themes`() {
         val pages = homelandPages()
-        assertEquals(ThemeId.entries.toSet(), pages.toSet())
+        assertEquals(
+            listOf(ThemeId.FOREST, ThemeId.OCEAN, ThemeId.FIRE, ThemeId.LIGHT, ThemeId.DARK_PLAIN),
+            pages,
+        )
 
-        val plainFallbacks = listOf(ThemeId.LIGHT, ThemeId.DARK, ThemeId.DARK_PLAIN)
+        val neutral = listOf(ThemeId.LIGHT, ThemeId.DARK_PLAIN)
         val lastLivingIndex = listOf(ThemeId.FOREST, ThemeId.OCEAN, ThemeId.FIRE)
             .maxOf { pages.indexOf(it) }
-        plainFallbacks.forEach { plain ->
+        neutral.forEach { theme ->
             assertTrue(
-                lastLivingIndex < pages.indexOf(plain),
-                "expected $plain after the living worlds in $pages",
+                lastLivingIndex < pages.indexOf(theme),
+                "expected $theme after the living worlds in $pages",
             )
         }
     }

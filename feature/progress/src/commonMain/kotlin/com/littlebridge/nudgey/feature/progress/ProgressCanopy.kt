@@ -77,7 +77,6 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
-import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.progress_garden_level
 import com.littlebridge.nudgey.localization.progress_metric_current_streak
@@ -89,6 +88,7 @@ import com.littlebridge.nudgey.localization.progress_tree_sessions
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.cos
 import kotlin.math.sin
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 private const val TAU = 6.2832f
 
@@ -317,7 +317,7 @@ internal fun ProgressCanopyHeader(
                     Image(
                         painter = themePainter(
                             ThemeAssetSlot.PROGRESS_SAPLING,
-                            ProgressRes.drawable.progress_sapling,
+                            SharedForestArt.sapling,
                         ),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
@@ -540,12 +540,13 @@ private fun QuestBar(
 private fun DrawScope.drawCanopy(wave: Float, glow: Color, accent: Color, background: Color) {
     repeat(3) { layer ->
         val alpha = 0.26f - layer * 0.06f
-        val shift = sin(wave * 0.55f + layer * 1.3f) * 14.dp.toPx()
+        // Whole-cycle harmonics keep every loop restart seamless.
+        val shift = sin(wave + layer * 1.3f) * 14.dp.toPx()
         repeat(9) { i ->
             val x = size.width * (i / 8f) + shift * (1f - layer * 0.12f)
             val length = (46f + (i % 3) * 16f).dp.toPx() * (1f - layer * 0.08f)
             val width = (26f + (i % 2) * 9f).dp.toPx() * (1f - layer * 0.08f)
-            val swing = sin(wave * 0.8f + i * 0.9f + layer) * 7f
+            val swing = sin(wave + i * 0.9f + layer) * 7f
             // Leaves hang from above the edge, so only their tips show.
             val y = (-14f - layer * 6f).dp.toPx() + (i % 3) * 3.dp.toPx()
             drawLeaf(
@@ -601,9 +602,9 @@ private fun DrawScope.drawLeafFall(wave: Float, accent: Color) {
     canopyLeaves.forEach { leaf ->
         val travel = (wave / TAU * leaf.speed + leaf.seed) % 1f
         val x = -size.width * 0.06f + travel * size.width * 1.12f
-        val y = size.height * leaf.baseY + sin(wave * 1.5f + leaf.seed * TAU) * leaf.sway.dp.toPx()
+        val y = size.height * leaf.baseY + sin(wave * 2f + leaf.seed * TAU) * leaf.sway.dp.toPx()
         val sizePx = leaf.size.dp.toPx()
-        rotate(34f * sin(wave * 1.1f + leaf.seed * TAU) + 12f) {
+        rotate(34f * sin(wave + leaf.seed * TAU) + 12f) {
             translate(x, y) {
                 val path = Path().apply {
                     moveTo(0f, -sizePx * 0.55f)
@@ -622,9 +623,11 @@ private fun DrawScope.drawHeroFireflies(wave: Float, glow: Color, accent: Color)
     repeat(8) { i ->
         val baseX = size.width * (0.12f + 0.76f * ((i * 0.37f) % 1f))
         val baseY = size.height * (0.18f + 0.46f * ((i * 0.53f) % 1f))
+        // Whole-cycle harmonics: the firefly field wraps without a snap.
         val x = baseX + sin(wave + i * 1.7f) * 12.dp.toPx()
-        val y = baseY + cos(wave * 1.3f + i * 1.9f) * 9.dp.toPx()
-        val twinkle = 0.5f + 0.5f * sin(wave * (1.6f + i * 0.35f) + i)
+        val y = baseY + cos(wave * 2f + i * 1.9f) * 9.dp.toPx()
+        val twinkleCycles = 2 + (i % 3)
+        val twinkle = 0.5f + 0.5f * sin(wave * twinkleCycles + i)
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(glow.copy(alpha = 0.30f * twinkle), Color.Transparent),

@@ -85,10 +85,10 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
-import com.littlebridge.nudgey.feature.missions.resources.missions_sapling
 import com.littlebridge.nudgey.localization.*
 import kotlin.math.ceil
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 /**
  * One weekly glass board. Rows are separated by hairlines and each opens the
@@ -277,7 +277,7 @@ internal fun MissionExpeditionCard(
                 Image(
                     painter = themePainter(
                         ThemeAssetSlot.MISSIONS_SAPLING,
-                        MissionsRes.drawable.missions_sapling,
+                        SharedForestArt.sapling,
                     ),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
@@ -472,7 +472,7 @@ internal fun MissionCompletedShelf(
                 title = stringResource(Res.string.missions_empty_title),
                 body = stringResource(Res.string.missions_completed_empty),
                 slot = ThemeAssetSlot.MISSIONS_SAPLING,
-                fallbackArt = MissionsRes.drawable.missions_sapling,
+                fallbackArt = SharedForestArt.sapling,
                 actionLabel = stringResource(Res.string.missions_view_active),
                 onAction = onBrowseActive,
                 compact = true,
@@ -488,7 +488,7 @@ internal fun MissionCompletedShelf(
                 title = stringResource(Res.string.missions_empty_title),
                 body = stringResource(Res.string.missions_completed_empty),
                 slot = ThemeAssetSlot.MISSIONS_SAPLING,
-                fallbackArt = MissionsRes.drawable.missions_sapling,
+                fallbackArt = SharedForestArt.sapling,
                 actionLabel = stringResource(Res.string.missions_view_active),
                 onAction = onBrowseActive,
                 compact = true,
@@ -537,7 +537,7 @@ internal fun MissionCompletedShelf(
                 title = stringResource(Res.string.missions_empty_title),
                 body = stringResource(Res.string.missions_expired_empty),
                 slot = ThemeAssetSlot.MISSIONS_SAPLING,
-                fallbackArt = MissionsRes.drawable.missions_sapling,
+                fallbackArt = SharedForestArt.sapling,
                 actionLabel = stringResource(Res.string.missions_view_active),
                 onAction = onBrowseActive,
                 compact = true,

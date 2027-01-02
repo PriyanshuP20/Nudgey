@@ -62,7 +62,6 @@ class ProgressEcosystemTest {
     fun `only forest and ocean opt into the living ecosystem`() {
         assertEquals(EcosystemVariant.GROVE, ecosystemVariantFor(ThemeId.FOREST))
         assertEquals(EcosystemVariant.REEF, ecosystemVariantFor(ThemeId.OCEAN))
-        assertEquals(EcosystemVariant.REEF, ecosystemVariantFor(ThemeId.OCEAN_LIGHT))
         assertNull(ecosystemVariantFor(ThemeId.FIRE))
         assertNull(ecosystemVariantFor(ThemeId.LIGHT))
     }

@@ -70,15 +70,27 @@ fun Route.lifecycleRoutes(services: AppServices) {
         Validation.uuid(call.request.headers["Idempotency-Key"], "Idempotency-Key")
         call.enforceRate(services.rateLimiter, principal.uid, "delete", 2, 86_400)
         // The deletion job row is unique per firebase_uid, so a retry returns
-        // the same durable job without a separate idempotency key.
-        val jobId = services.deletion.request(principal, idToken)
-        val response = buildJsonObject { put("jobId", jobId.toString()) }
+        // the same durable job without a separate idempotency key. The response
+        // carries a job-scoped status token because deleting the Firebase user
+        // also invalidates the bearer token that started this request.
+        val started = services.deletion.request(principal, idToken)
+        val response = buildJsonObject {
+            put("jobId", started.jobId.toString())
+            put("statusToken", started.statusToken)
+        }
         call.respond(HttpStatusCode.Accepted, Envelope(response, Meta(call.requestId())))
     }
 
     get("/me/deletion/{jobId}") {
-        val principal = call.requirePrincipal(services.auth, checkRevoked = true)
-        val jobId = Validation.uuid(call.parameters["jobId"], "jobId")
-        call.respondData(services.deletion.status(principal, jobId))
+        val statusToken = call.request.headers["X-Deletion-Token"]?.takeIf { it.isNotBlank() }
+        val result = if (statusToken != null) {
+            val jobId = Validation.uuid(call.parameters["jobId"], "jobId")
+            services.deletion.status(jobId, statusToken)
+        } else {
+            val principal = call.requirePrincipal(services.auth, checkRevoked = true)
+            val jobId = Validation.uuid(call.parameters["jobId"], "jobId")
+            services.deletion.status(principal, jobId)
+        }
+        call.respondData(result)
     }
 }

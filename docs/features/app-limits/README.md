@@ -13,8 +13,6 @@ Documentation for the doomscroll-limits feature (backlog FEAT-32).
 ## Status
 
 - Branch: `feature/app-limits`
-- Backlog: `docs/APP_IMPROVEMENTS_100.md` → FEAT-32
-- Original plan: `docs/tasks/FEAT-32_app_gate_plan.md`
 - Feature flag: `Feature.APP_GATE` (implemented, default off); `Feature.APP_GATE_HARD` gates PREVENT mode
 - Current phase: **v1 implemented; beta (2026-11-29 audit)** — the feature flag is live; hard gates
   and the foreground monitor are not launch-ready until the audit findings below are addressed
@@ -66,16 +64,12 @@ Independent QA/accessibility audit of the v1 implementation found:
   keep the opt-in pause/focus shield in production and put hard gates behind a flag + Play-policy
   review until these are fixed.
 
-See [`../../reviews/2026-11-29-product-ux-audit.md`](../../reviews/2026-11-29-product-ux-audit.md)
-for the full evidence and release recommendation.
+See the 2026-11-29 product/UX audit (external docs archive) for the full evidence and
+release recommendation.
 
-### Screenshots
+### Remaining polish
 
-The refreshed Home discovery card, no-limits state, limit editor, permission cards and populated
-rules list are captured in [`docs/screenshots/app-limits/`](../../screenshots/app-limits/) in Forest
-and Ocean on the SM-X115, plus compact phone-width layouts. The folder also keeps the open-pause,
-nudge, gate and limit-reached overlay captures. Ocean Light/White polish, 200% text, RTL and
-reduced-motion passes remain pending.
+Light polish, 200% text, RTL and reduced-motion passes remain pending.
 
 ## One-paragraph summary
 

@@ -31,8 +31,8 @@ import org.koin.core.context.GlobalContext
 
 /**
  * Verifies the theme-selected onboarding art and the live chrome around it:
- * Ocean/Ocean Light get the Ocean pages, Forest keeps the shipped pages, and
- * Back plus the progress indicator stay reachable on every variant.
+ * Ocean gets the Ocean pages, Forest keeps the shipped pages, and Back plus
+ * the progress indicator stay reachable on every variant.
  */
 @RunWith(AndroidJUnit4::class)
 class OceanOnboardingTest {
@@ -70,11 +70,6 @@ class OceanOnboardingTest {
     @Test
     fun oceanOnboardingUsesOceanArtworkAndLiveChrome() {
         assertOnboarding(ThemeChoice.OCEAN, OceanPages, listOf(ForestPages))
-    }
-
-    @Test
-    fun oceanLightOnboardingUsesOceanArtworkAndLiveChrome() {
-        assertOnboarding(ThemeChoice.OCEAN_LIGHT, OceanPages, listOf(ForestPages))
     }
 
     @Test
@@ -191,7 +186,7 @@ class OceanOnboardingTest {
         listOf(
             ThemeChoice.OCEAN to "ocean",
             ThemeChoice.FOREST to "forest",
-            ThemeChoice.DARK to "charcoal",
+            ThemeChoice.DARK_PLAIN to "dark",
         ).forEach { (choice, label) ->
             context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
                 .edit()

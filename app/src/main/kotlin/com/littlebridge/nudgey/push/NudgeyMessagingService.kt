@@ -6,12 +6,7 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.littlebridge.nudgey.sync.SyncWorker
 import com.littlebridge.nudgey.core.common.AppLog
-import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.notification.NotificationService
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
 
 /**
@@ -31,16 +26,6 @@ class NudgeyMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        // Silent config refresh ping (data-only). This is an optimization:
-        // launch/foreground polling remains the correctness path.
-        if (message.data["type"] == "config_changed") {
-            AppLog.debug("NudgeyPush: config refresh requested")
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                runCatching { koin<FeatureFlags>().refresh() }
-            }
-            return
-        }
-
         val digest = runCatching {
             koin<com.littlebridge.nudgey.core.domain.notification.NotificationDigestSettings>().load()
         }.getOrNull()

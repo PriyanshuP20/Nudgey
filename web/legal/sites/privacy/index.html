@@ -264,6 +264,7 @@
       <h2><span class="num">1</span><a href="#s1">In short</a></h2>
       <ul>
         <li>Nudgey is <strong>offline-first</strong>: your focus sessions, activities, streaks, and settings live on your device.</li>
+        <li><strong>Guest mode is local-only</strong>: no account is created and none of your guest progress is sent to our servers.</li>
         <li>If you create an account, we store your identity and (where you enable syncing) your progress so it follows you across devices.</li>
         <li>We <strong>never sell your data</strong> and do not show advertising.</li>
         <li>We use only the trusted infrastructure needed to run the app: Google&nbsp;Firebase (accounts, notifications), and database/API hosting for account data.</li>
@@ -273,7 +274,7 @@
     <section class="glass"><div class="in" id="s2">
       <h2><span class="num">2</span><a href="#s2">Information we collect</a></h2>
       <h3>Account identity <span class="q">(only when you create an account)</span></h3>
-      <p>Your email address and display name (and, if you choose Google sign-in, your Google-issued name and profile photo). If you use guest mode, an anonymous provider account is created with no personal information in it.</p>
+      <p>Your email address and display name (and, if you choose Google sign-in, your Google-issued name and profile photo). Guest mode does not create an account or send any identity information to us.</p>
       <h3>App content you create</h3>
       <p>Focus sessions and durations, activities and missions, streaks, reminders, preferences, and similar progress data. This is created by you using the app.</p>
       <h3>Technical information</h3>
@@ -284,7 +285,7 @@
 
     <section class="glass"><div class="in" id="s3">
       <h2><span class="num">3</span><a href="#s3">Where your data lives</a></h2>
-      <p>Your progress is stored in the app's local database on your device. When you sign in and syncing is on, a mirror of relevant progress data is sent over encrypted connections to our backend and stored in a PostgreSQL database for account-based access. These public legal pages are served by Firebase Hosting.</p>
+      <p>Your progress is stored in the app's local database on your device. Guest mode never leaves the device. When you create or sign in to an account and syncing is on, a mirror of relevant progress data is sent over encrypted connections to our backend and stored in a PostgreSQL database for account-based access. These public legal pages are served by Firebase Hosting.</p>
     </div></section>
 
     <section class="glass"><div class="in" id="s4">

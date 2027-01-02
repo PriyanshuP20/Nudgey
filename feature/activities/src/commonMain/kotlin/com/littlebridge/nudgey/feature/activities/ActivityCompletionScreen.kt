@@ -75,12 +75,12 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
-import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_glow
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 /** Per-element progress for the staged completion reveal driven by one 0→1 animation. */
 private fun completionStagger(progress: Float, index: Int, count: Int): Float {
@@ -274,7 +274,7 @@ fun ActivityCompletionScreen(
                         Image(
                             painter = themePainter(
                                 ThemeAssetSlot.ACTIVITY_SAPLING_GLOW,
-                                ActivitiesRes.drawable.activity_sapling_glow,
+                                SharedForestArt.saplingGlow,
                             ),
                             contentDescription = null,
                             modifier = Modifier

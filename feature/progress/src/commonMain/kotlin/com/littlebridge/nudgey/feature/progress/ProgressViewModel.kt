@@ -11,9 +11,6 @@ import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusReflection
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
-import com.littlebridge.nudgey.core.domain.profile.DailyMood
-import com.littlebridge.nudgey.core.domain.profile.DailyMoodRepository
-import kotlinx.coroutines.Job
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +31,6 @@ private const val REFRESH_FEEDBACK_MILLIS = 450L
 
 internal class ProgressViewModel(
     private val focusRepository: FocusRepository,
-    private val dailyMoodRepository: DailyMoodRepository,
     private val activityStore: ActivityStore,
     private val preferencesRepository: FocusPreferencesRepository,
     private val dayProvider: CurrentDayProvider,
@@ -56,8 +52,6 @@ internal class ProgressViewModel(
     private var dailyGoal = FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS
     private var sessionsLoaded = false
     private var preferencesLoaded = false
-    private var dailyMood: DailyMood? = null
-    private var dailyMoodJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -90,12 +84,10 @@ internal class ProgressViewModel(
             }
         }
         loadPreferences()
-        loadDailyMood()
     }
 
     fun refresh() {
         requestRecompute()
-        loadDailyMood()
     }
 
     /** UI entry points stay non-suspending; recomputation is serialized off main. */
@@ -104,34 +96,17 @@ internal class ProgressViewModel(
     }
 
     /**
-     * Pull-to-refresh re-reads the daily mood and recomputes every tab from the
-     * local stores. Concurrent pulls are ignored so only one read is in flight.
+     * Pull-to-refresh recomputes every tab from the local stores. Concurrent
+     * pulls are ignored so only one read is in flight.
      */
     fun refreshFromPull() {
         if (_uiState.value.refreshing) return
         viewModelScope.launch {
             _uiState.update { it.copy(refreshing = true) }
             recompute()
-            dailyMoodJob?.cancel()
-            readDailyMood()
-            recompute()
             delay(REFRESH_FEEDBACK_MILLIS)
             _uiState.update { it.copy(refreshing = false) }
         }
-    }
-
-    private fun loadDailyMood() {
-        dailyMoodJob?.cancel()
-        dailyMoodJob = viewModelScope.launch {
-            readDailyMood()
-            recompute()
-        }
-    }
-
-    private suspend fun readDailyMood() {
-        dailyMood = runCatching {
-            dailyMoodRepository.mood(dayProvider.currentEpochDay())
-        }.getOrNull()
     }
 
     fun selectTab(tab: ProgressTab) {
@@ -228,7 +203,6 @@ internal class ProgressViewModel(
             journalReflections = journalReflections,
             activitySessions = activitySessions,
             dailyGoal = dailyGoal,
-            dailyMood = dailyMood,
             sessionsLoaded = sessionsLoaded,
             preferencesLoaded = preferencesLoaded,
         )
@@ -259,7 +233,6 @@ internal class ProgressViewModel(
         val journalReflections = input.journalReflections
         val activitySessions = input.activitySessions
         val dailyGoal = input.dailyGoal
-        val dailyMood = input.dailyMood
 
         fun sessionsIn(span: DateSpan): List<CompletedFocusSession> =
             sessions.filter { it.completedEpochDay in span.start..span.end }
@@ -483,8 +456,7 @@ internal class ProgressViewModel(
         val bestFocus = bestFocusWindow(currentSessions)
         val calendar = buildCalendar(state.calendarMonth, completedDays, today)
         // Stone Garden aggregates for the visible month, from the sessions
-        // and journal reflections already loaded above. Only today's mood
-        // is carried in state, so only today's stone can show one.
+        // and journal reflections already loaded above.
         val sessionsByDay = sessions.groupBy { it.completedEpochDay }
         val reflectionsBySession = journalReflections.associateBy { it.sessionId }
         val daySummaries = calendar.days.associate { cell ->
@@ -492,7 +464,6 @@ internal class ProgressViewModel(
             cell.epochDay to stoneSummary(
                 day = cell.epochDay,
                 sessions = daySessions,
-                mood = if (cell.epochDay == today) dailyMood else null,
                 reflections = daySessions.mapNotNull { reflectionsBySession[it.id] },
             )
         }
@@ -546,7 +517,6 @@ internal class ProgressViewModel(
                 bestFocusEndHour = bestFocus?.second,
                 activeDays = currentDays,
                 rangeDays = resolved.data.days,
-                dailyMood = dailyMood,
                 weeklyReport = weeklyReport,
                 weeklyReflection = weeklyReflection,
             ),
@@ -785,7 +755,6 @@ internal class ProgressViewModel(
         val journalReflections: List<FocusReflection>,
         val activitySessions: List<CompletedActivitySession>,
         val dailyGoal: Int,
-        val dailyMood: DailyMood?,
         val sessionsLoaded: Boolean,
         val preferencesLoaded: Boolean,
     )

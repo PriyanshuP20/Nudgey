@@ -68,15 +68,12 @@ class SettingsWorkshopTest {
 
         waitForTag("settings_harmony")
         waitForTag("settings_tune_track")
-        // APP_GATE can be off, so the limits chip is optional; the other three
-        // capabilities always exist.
-        assertTagExists("settings_tune_notifications")
-        assertTagExists("settings_tune_dnd")
-        assertTagExists("settings_tune_goal")
-
-        // The test setup records the Build-a-habit goal, so that chip is tuned.
+        // A capability that is already tuned leaves the shelf: the goal is
+        // configured by the test setup, so its chip must be absent.
         composeRule.onNodeWithTag("settings_tune_goal", useUnmergedTree = true)
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "On"))
+            .assertDoesNotExist()
+        composeRule.onNodeWithTag("settings_tune_notifications", useUnmergedTree = true)
+            .assertExists()
 
         // Harmony is spoken as "Tune your grove, N of M tuned".
         composeRule.onNodeWithTag("settings_harmony")
@@ -85,7 +82,8 @@ class SettingsWorkshopTest {
 
     @Test
     fun tuneGoalOpensGoalDialog() {
-        launchSettings()
+        // Leave the goal unset so its tune chip is still on the shelf.
+        launchSettings(goal = null)
 
         clickTag("settings_tune_goal")
         // The goal-row title already renders "What brings you here?" on the
@@ -177,7 +175,7 @@ class SettingsWorkshopTest {
         waitForTag("settings_homeland_pager")
     }
 
-    private fun launchSettings() {
+    private fun launchSettings(goal: String? = GOAL_BUILD_HABIT) {
         val prefs = context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
         if (!prefsCaptured) {
             savedGoalPresent = prefs.contains(KEY_GOAL)
@@ -185,14 +183,14 @@ class SettingsWorkshopTest {
             savedValuePropsSeen = prefs.getBoolean(KEY_VALUE_PROPS_SEEN, false)
             prefsCaptured = true
         }
-        prefs
+        val editor = prefs
             .edit()
             .putBoolean(KEY_VALUE_PROPS_SEEN, true)
-            // Deterministic goal so the focus-goal tune chip is reliably "On"
-            // regardless of what earlier runs left on the device. tearDown
-            // restores the original onboarding preference afterwards.
-            .putString(KEY_GOAL, GOAL_BUILD_HABIT)
-            .commit()
+        // Deterministic goal: by default tuned (so the goal chip hides); a
+        // caller that wants the chip can pass null to leave it unset.
+        // tearDown restores the original onboarding preference afterwards.
+        if (goal == null) editor.remove(KEY_GOAL) else editor.putString(KEY_GOAL, goal)
+        editor.commit()
         scenario = ActivityScenario.launch(MainActivity::class.java)
         waitForTag("home_start_focus")
         clickTag("nav_settings")

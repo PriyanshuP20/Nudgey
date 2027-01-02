@@ -124,6 +124,8 @@ import com.littlebridge.nudgey.core.common.ConnectivityMonitor
 import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
 import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
+import com.littlebridge.nudgey.core.data.sync.SyncStore
+import com.littlebridge.nudgey.sync.shouldRequestSyncOnAuthChange
 import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
 import com.littlebridge.nudgey.core.designsystem.LocalNudgeyPosture
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyPosture
@@ -186,7 +188,6 @@ import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
 import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
-import com.littlebridge.nudgey.feature.home.HomeCheckInViewModel
 import com.littlebridge.nudgey.feature.home.plannedFocusMinutes
 import com.littlebridge.nudgey.feature.home.HomeScreen
 import com.littlebridge.nudgey.feature.missions.MissionDetailScreen
@@ -235,6 +236,7 @@ fun NudgeyApp(
     val analytics = koinInject<AnalyticsService>()
     val crashReporter = koinInject<CrashReporter>()
     val syncCoordinator = koinInject<SyncCoordinator>()
+    val syncStore = koinInject<SyncStore>()
     val motionPreferences = koinInject<MotionPreferences>()
     val hapticsEnabled by motionPreferences.hapticsEnabled.collectAsStateWithLifecycle()
     val posture = rememberNudgeyPosture()
@@ -294,7 +296,7 @@ fun NudgeyApp(
     LaunchedEffect(isOnline) {
         if (isOnline && !wasOnline) {
             // Coming back online: refresh immediately and flush queued work
-            // instead of waiting for the next resume or periodic sync.
+            // instead of waiting for the next resume or manual retry.
             remoteRefreshScope.launch { appHealthController.refresh(force = true, isOnline = isOnline) }
             syncCoordinator.requestSync()
         }
@@ -326,12 +328,32 @@ fun NudgeyApp(
         }
     }
 
+    var previousAuthState by remember { mutableStateOf<AuthState?>(null) }
     LaunchedEffect(authState) {
-        val userId = (authState as? AuthState.Authenticated)?.session?.user?.id
+        val previous = previousAuthState
+        previousAuthState = authState
+        val authenticated = authState as? AuthState.Authenticated
+        val guestSession = authenticated?.session?.user?.isGuest == true
+        val userId = authenticated?.session?.user?.id
         analytics.setUserId(userId)
         crashReporter.setUserId(userId)
-        if (authState is AuthState.Authenticated) {
-            syncCoordinator.start()
+        val restoredPending = if (
+            authenticated != null &&
+            !guestSession &&
+            (previous == null || previous is AuthState.Unknown)
+        ) {
+            syncStore.pendingCount()
+        } else {
+            0
+        }
+        if (guestSession) {
+            // Guest mode is local-only: no sync request and no sync banner.
+            syncCoordinator.onLocalGuestSession()
+        } else if (shouldRequestSyncOnAuthChange(previous, authState, restoredPending)) {
+            // Real sign-in/account-switch transitions flush unconditionally. A
+            // cold-start restore only syncs when persisted outbox work exists,
+            // so an empty outbox never wakes the backend.
+            syncCoordinator.requestSync()
         }
     }
 
@@ -407,14 +429,12 @@ fun NudgeyApp(
     }
     val appHealth = remember(
         isOnline,
-        backendDegraded,
         syncError,
         syncStatus.pendingOperations,
         healthRetrying,
     ) {
         NudgeyAppHealth(
             offline = !isOnline,
-            degraded = isOnline && backendDegraded,
             syncError = syncError,
             pendingOperations = syncStatus.pendingOperations,
             retrying = healthRetrying,
@@ -503,16 +523,12 @@ private fun MainScaffold(
     val appGateMonitor = koinInject<AppGateMonitorControl>()
     val appGatePermissions = koinInject<AppGatePermissions>()
     val appGateUsageReader = koinInject<AppGateUsageReader>()
-    val appGateActive = appGateEnabled &&
-        appGatePermissions.usageAccessGranted() &&
-        appGatePermissions.overlayGranted()
+    // Overlay access is only an enhancement: without it the monitor falls back
+    // to notifications, so usage access is the only hard requirement here.
+    val appGateActive = appGateEnabled && appGatePermissions.usageAccessGranted()
     LaunchedEffect(appGateEnabled) {
         if (!appGateEnabled) {
             runCatching { appGateMonitor.stop() }
-        } else if (appGatePermissions.usageAccessGranted() && appGatePermissions.overlayGranted()) {
-            if (appGateRepository.enabledRules().isNotEmpty()) {
-                runCatching { appGateMonitor.start() }
-            }
         }
     }
     val missionCenter = koinInject<MissionCenter>()
@@ -596,12 +612,25 @@ private fun MainScaffold(
                 }
             }
         }
+        fun syncMonitor() {
+            if (!appGateEnabled || appGateTrackedPackages.isEmpty()) return
+            scope.launch {
+                val usageGranted = withContext(Dispatchers.IO) {
+                    appGatePermissions.usageAccessGranted()
+                }
+                if (usageGranted) runCatching { appGateMonitor.start() }
+            }
+        }
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshUsage()
+            if (event == Lifecycle.Event.ON_RESUME) {
+                refreshUsage()
+                syncMonitor()
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             refreshUsage()
+            syncMonitor()
         }
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
@@ -1062,8 +1091,6 @@ private fun MainScaffold(
                     },
                 ) {
                 composable(AppRoute.Home.route) {
-                    val checkInViewModel: HomeCheckInViewModel = koinViewModel()
-                    val checkInState by checkInViewModel.state.collectAsStateWithLifecycle()
                     val sharedTransition = NudgeySharedTransition(sharedScope, this)
                     HomeScreen(
                         sharedTransition = sharedTransition,
@@ -1078,8 +1105,6 @@ private fun MainScaffold(
                         onboardingGoal = onboardingGoal,
                         sessionsThisWeek = focusStats.sessionsThisWeek,
                         weeklyTarget = 3,
-                        checkInMood = checkInState.mood,
-                        onCheckIn = checkInViewModel::checkIn,
                         bestStreakDays = bestStreakDays,
                         bottomContentPadding = contentBottomPadding,
                         unreadCount = if (notificationsEnabled) notificationUnreadCount else 0,

@@ -86,7 +86,6 @@ import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreset
 import com.littlebridge.nudgey.core.domain.focus.FocusSound
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
-import com.littlebridge.nudgey.feature.settings.resources.focus_settings_hero_leaves
 import com.littlebridge.nudgey.localization.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.painterResource
@@ -95,6 +94,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 @Composable
 fun FocusModeSettingsScreen(
@@ -719,7 +719,7 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
                 ),
         )
         Image(
-            painter = themePainter(ThemeAssetSlot.FOCUS_HERO_LEAVES, SettingsRes.drawable.focus_settings_hero_leaves),
+            painter = themePainter(ThemeAssetSlot.FOCUS_HERO_LEAVES, SharedForestArt.leaves),
             contentDescription = null,
             contentScale = if (isOcean) ContentScale.Fit else ContentScale.Crop,
             alignment = Alignment.TopEnd,

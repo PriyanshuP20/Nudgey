@@ -2,8 +2,10 @@ package com.littlebridge.nudgey.feature.focus
 
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusEnergy
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreset
 import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
+import com.littlebridge.nudgey.core.domain.focus.FocusSound
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
 
 enum class FocusPhase { READY, RUNNING, PAUSED, COMPLETING, BREAK, COMPLETED, ERROR }
@@ -14,6 +16,8 @@ data class FocusUiState(
     val phase: FocusPhase = FocusPhase.READY,
     val durationMinutes: Int = 25,
     val focusPreset: FocusPreset = FocusPreset.CLASSIC,
+    val focusSound: FocusSound = FocusSound.FOREST,
+    val focusSoundVolume: Int = FocusPreferences.DEFAULT_FOCUS_SOUND_VOLUME,
     val remainingMillis: Long = 25L * 60_000L,
     val progress: Float = 0f,
     val autoStartBreak: Boolean = true,

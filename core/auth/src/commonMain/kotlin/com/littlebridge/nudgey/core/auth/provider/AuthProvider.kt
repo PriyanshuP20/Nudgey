@@ -24,9 +24,6 @@ interface AuthProvider {
 
     suspend fun signUp(displayName: String, email: String, password: String): AuthSession
 
-    /** Optional silent guest sign-in for providers that support anonymous accounts. */
-    suspend fun signInAnonymously(): AuthSession? = null
-
     /** Optional federated sign-in using a Google ID token. */
     suspend fun signInWithGoogle(idToken: String): AuthSession? = null
 

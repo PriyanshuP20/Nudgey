@@ -37,16 +37,6 @@ data class ClaimRequest(
 )
 
 @Serializable
-data class ClaimResponse(
-    val status: String,
-    val reason: String? = null,
-    val xpDelta: Int? = null,
-    val balance: Int,
-    val missionId: String,
-    val periodKey: String,
-)
-
-@Serializable
 data class BalanceResponse(
     val xpBalance: Int,
     val balanceVersion: Long,

@@ -72,21 +72,21 @@ enum class NudgeyStatusKind {
  */
 data class NudgeyAppHealth(
     val offline: Boolean = false,
-    val degraded: Boolean = false,
     val syncError: Boolean = false,
     val pendingOperations: Int = 0,
     val retrying: Boolean = false,
     val onRetry: () -> Unit = {},
 ) {
     /**
-     * One banner at a time, highest impact first: offline beats a sync delay,
-     * which beats a soft degraded-backend warning.
+     * One banner at a time, highest impact first: offline beats a sync delay.
+     * A soft "updates are delayed" state deliberately raises no banner — a
+     * single hiccup in a background refresh must not take over the UI; the
+     * app silently retries and cached content stays usable.
      */
     val kind: NudgeyStatusKind?
         get() = when {
             offline -> NudgeyStatusKind.OFFLINE
             syncError -> NudgeyStatusKind.SYNC
-            degraded -> NudgeyStatusKind.DEGRADED
             else -> null
         }
 }

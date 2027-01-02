@@ -21,10 +21,9 @@ internal enum class EcosystemVariant { GROVE, REEF }
 
 internal fun ecosystemVariantFor(themeId: ThemeId): EcosystemVariant? = when (themeId) {
     ThemeId.FOREST -> EcosystemVariant.GROVE
-    ThemeId.OCEAN, ThemeId.OCEAN_LIGHT -> EcosystemVariant.REEF
+    ThemeId.OCEAN -> EcosystemVariant.REEF
     ThemeId.FIRE,
     ThemeId.LIGHT,
-    ThemeId.DARK,
     ThemeId.DARK_PLAIN,
     -> null
 }

@@ -4,8 +4,8 @@
 **Method:** source scan of `app/`, `feature/`, `core/` (build outputs excluded). Counts are distinct user-facing composables/surfaces, not call sites.
 
 **2026-11-29 note:** App Limits added a route/screen; Today is implemented but gated by
-`Feature.TODAY` (off in the live config). The App Limits and audit findings are in
-[`../reviews/2026-11-29-product-ux-audit.md`](../reviews/2026-11-29-product-ux-audit.md).
+`Feature.TODAY` (off in the live config). The App Limits and audit findings live in the
+external docs archive.
 
 ## Summary
 

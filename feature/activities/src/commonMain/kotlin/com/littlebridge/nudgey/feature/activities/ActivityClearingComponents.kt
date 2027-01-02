@@ -5,7 +5,6 @@ package com.littlebridge.nudgey.feature.activities
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +24,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.WbSunny
@@ -36,11 +34,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -54,31 +50,22 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
-import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyWorldState
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
-import com.littlebridge.nudgey.core.designsystem.theme.themePainter
-import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
-import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_bright
-import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_dim
-import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_glow
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.activity_completed_streak
 import com.littlebridge.nudgey.localization.activity_today
-import com.littlebridge.nudgey.localization.activity_trail_complete
 import com.littlebridge.nudgey.localization.activity_tried
 import org.jetbrains.compose.resources.stringResource
 
-// The Clearing's progress, choice and trail surfaces. Every value shown here is
+// The Clearing's progress and choice surfaces. Every value shown here is
 // derived from real catalogue or completed-session data by the caller; these
 // composables hold no business logic and own no persistent state.
 
@@ -303,21 +290,6 @@ private val ActivityEnergy.icon: ImageVector
     }
 
 /**
- * Wave 2 Foraging — trail sapling state, derived only from tried/total:
- * dormant seed (dim) → sprouting (bright) → trail crest (glow). Pure so the
- * mapping is host-testable without a composition.
- */
-internal fun activityTrailSaplingSlot(tried: Int, total: Int): ThemeAssetSlot {
-    val safeTotal = total.coerceAtLeast(0)
-    val safeTried = tried.coerceIn(0, safeTotal)
-    return when {
-        safeTotal == 0 || safeTried == 0 -> ThemeAssetSlot.ACTIVITY_SAPLING_DIM
-        safeTried >= safeTotal -> ThemeAssetSlot.ACTIVITY_SAPLING_GLOW
-        else -> ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT
-    }
-}
-
-/**
  * Wave 2 Foraging — "today's conditions over the clearing": ambient alpha
  * scales with world presence, but only in living worlds (Forest/Ocean).
  * Fire and plain themes keep their current rendering (alpha 0 = no layer).
@@ -518,209 +490,5 @@ private fun TimeToken(
             color = content,
             maxLines = 1,
         )
-    }
-}
-
-/**
- * One category trail. The tagged node owns the selectable state so the
- * contract test can read `Selected` from either semantics tree, and the merged
- * description always names the category, its tried/total and completion.
- */
-@Composable
-internal fun ActivityTrailCard(
-    category: ActivityCategory,
-    tried: Int,
-    total: Int,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val themeId = nudgeyTheme().id
-    val palette = nudgeyTheme().palette
-    val livingWorld = themeId.isForest || themeId.isOcean
-    val categoryLabel = stringResource(category.label)
-    val triedLabel = stringResource(Res.string.activity_tried)
-    val completeLabel = stringResource(Res.string.activity_trail_complete)
-    val safeTotal = total.coerceAtLeast(0)
-    val safeTried = tried.coerceIn(0, safeTotal)
-    val complete = safeTotal > 0 && safeTried >= safeTotal
-    val fraction = if (safeTotal > 0) safeTried.toFloat() / safeTotal else 0f
-    // Wave 2 Foraging: the trail's sapling growth state (decorative; the
-    // merged description above carries the same information for TalkBack).
-    val saplingSlot = activityTrailSaplingSlot(safeTried, safeTotal)
-    val saplingFallback = when (saplingSlot) {
-        ThemeAssetSlot.ACTIVITY_SAPLING_GLOW -> ActivitiesRes.drawable.activity_sapling_glow
-        ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT -> ActivitiesRes.drawable.activity_sapling_bright
-        else -> ActivitiesRes.drawable.activity_sapling_dim
-    }
-    val description = buildString {
-        append(categoryLabel)
-        append(", ")
-        append(safeTried)
-        append(" / ")
-        append(safeTotal)
-        append(' ')
-        append(triedLabel)
-        if (complete) {
-            append(", ")
-            append(completeLabel)
-        }
-    }
-    val shape = RoundedCornerShape(NudgeyRadius.Large)
-    val animatedFraction by animateFloatAsState(
-        targetValue = fraction,
-        animationSpec = nudgeyTween(NudgeyMotion.Slow),
-        label = "trailProgress",
-    )
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .nudgeyStaticGlass(
-                shape = shape,
-                tintTop = palette.glassTintTop.copy(alpha = 0.82f),
-                tintBottom = palette.glassTintBottom.copy(alpha = 0.88f),
-                borderBrush = null,
-                shadowRadius = if (selected) 14.dp else 10.dp,
-                sheenAlpha = palette.glassSheen.alpha,
-            )
-            .clip(shape)
-            .background(if (selected) palette.accent.copy(alpha = 0.10f) else Color.Transparent)
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                // textMid keeps the unselected outline >= 3:1 in light themes.
-                color = if (selected) palette.accent else palette.textMid,
-                shape = shape,
-            )
-            .selectable(selected = selected, role = Role.Button, onClick = onClick)
-            .testTag("activity_trail_${category.name.lowercase()}")
-            .semantics(mergeDescendants = true) {
-                contentDescription = description
-            }
-            .padding(NudgeySpacing.Medium),
-    ) {
-        // Wave 2 Foraging: sapling growth state as a corner watermark behind
-        // the content — living worlds only, so FIRE/plain cards are
-        // unchanged, and title width is never squeezed (long locales safe).
-        if (livingWorld) {
-            Image(
-                painter = themePainter(saplingSlot, saplingFallback),
-                contentDescription = null,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .size(44.dp)
-                    .alpha(0.5f)
-                    .clip(RoundedCornerShape(NudgeyRadius.Medium)),
-            )
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clearAndSetSemantics {},
-            verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                        .background(
-                            if (selected) {
-                                palette.accent.copy(alpha = 0.22f)
-                            } else {
-                                palette.glassTintTop.copy(alpha = 0.65f)
-                            },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = category.icon,
-                        contentDescription = null,
-                        tint = palette.accentInk,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = categoryLabel,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = palette.textHigh,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "$safeTried / $safeTotal $triedLabel",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                        color = palette.textMid,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                // Non-colour selected cue. The tag/description above are the
-                // accessibility surface, so this icon stays decorative.
-                if (selected) {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
-                        tint = palette.accentInk,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(NudgeyRadius.PillShape)
-                    .background(palette.glassBorderTop.copy(alpha = 0.45f)),
-            ) {
-                if (animatedFraction > 0f) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(animatedFraction)
-                            .height(6.dp)
-                            .background(palette.accent),
-                    )
-                }
-            }
-            if (complete) {
-                Row(
-                    modifier = Modifier
-                        .clip(NudgeyRadius.PillShape)
-                        .background(palette.accent.copy(alpha = 0.16f))
-                        .border(
-                            width = 1.dp,
-                            color = palette.accent.copy(alpha = 0.50f),
-                            shape = NudgeyRadius.PillShape,
-                        )
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
-                        tint = palette.accentInk,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(
-                        text = completeLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = palette.accentInk,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
     }
 }

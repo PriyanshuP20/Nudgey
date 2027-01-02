@@ -26,19 +26,9 @@
         <item name="android:windowSplashScreenBackground">@color/nudgey_window_background_ocean</item>
     </style>
 
-    <style name="Theme.Nudgey.WindowBg.OceanLight" parent="Theme.Nudgey">
-        <item name="android:windowBackground">@color/nudgey_window_background_ocean_light</item>
-        <item name="android:windowSplashScreenBackground">@color/nudgey_window_background_ocean_light</item>
-    </style>
-
     <style name="Theme.Nudgey.WindowBg.Light" parent="Theme.Nudgey">
         <item name="android:windowBackground">@color/nudgey_window_background_light</item>
         <item name="android:windowSplashScreenBackground">@color/nudgey_window_background_light</item>
-    </style>
-
-    <style name="Theme.Nudgey.WindowBg.Dark" parent="Theme.Nudgey">
-        <item name="android:windowBackground">@color/nudgey_window_background_dark</item>
-        <item name="android:windowSplashScreenBackground">@color/nudgey_window_background_dark</item>
     </style>
 
     <style name="Theme.Nudgey.WindowBg.PlainDark" parent="Theme.Nudgey">

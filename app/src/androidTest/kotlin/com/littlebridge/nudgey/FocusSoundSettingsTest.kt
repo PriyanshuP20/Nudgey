@@ -13,6 +13,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSound
+import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
+import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -123,6 +125,56 @@ class FocusSoundSettingsTest {
                 .assertDoesNotExist()
         } finally {
             runBlocking { preferences.save(original) }
+        }
+    }
+
+    @Test
+    fun focusScreenSoundControlUpdatesSoundAndVolume() {
+        context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_VALUE_PROPS_SEEN, true)
+            .commit()
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        waitForTag("home_start_focus")
+        preferences = GlobalContext.get().get<FocusPreferencesRepository>()
+        val original = runBlocking { preferences.load() }
+
+        try {
+            node("home_start_focus").performClick()
+            waitForTag("focus_screen")
+            waitForTag("focus_sound_button")
+            node("focus_sound_button").performClick()
+            waitForTag("focus_sound_dialog")
+            node("focus_screen_sound_rain").performClick()
+            composeRule.waitUntil(5_000) {
+                runBlocking { preferences.load().focusSound == FocusSound.RAIN }
+            }
+            node("focus_screen_sound_volume").performScrollTo()
+                .performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
+                    setProgress(0.8f)
+                }
+            composeRule.waitUntil(5_000) {
+                runBlocking { preferences.load().focusSoundVolume in 75..85 }
+            }
+            assertTrue(runBlocking { preferences.load().focusSoundVolume in 75..85 })
+
+            node("focus_sound_mute_button").performClick()
+            composeRule.waitUntil(5_000) {
+                runBlocking { preferences.load().focusSoundVolume == 0 }
+            }
+            node("focus_sound_mute_button").performClick()
+            composeRule.waitUntil(5_000) {
+                runBlocking { preferences.load().focusSoundVolume in 75..85 }
+            }
+            assertTrue(runBlocking { preferences.load().focusSoundVolume in 75..85 })
+        } finally {
+            runBlocking { preferences.save(original) }
+            runCatching {
+                runBlocking { GlobalContext.get().get<FocusSessionManager>().cancel() }
+            }
+            runCatching {
+                GlobalContext.get().get<FocusSystemController>().stopFocusReminder()
+            }
         }
     }
 

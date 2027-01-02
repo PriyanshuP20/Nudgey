@@ -80,5 +80,7 @@ class NoAuthRepository : AuthRepository {
 
     override suspend fun refreshAccessToken(): String? = null
 
+    override fun isGuestSession(): Boolean = true
+
     override suspend fun onAuthenticationLost() = Unit
 }

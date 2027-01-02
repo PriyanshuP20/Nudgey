@@ -28,8 +28,8 @@ enum class Feature(
     DEEP_LINKS("feature.deeplinks", true, "Incoming deep links"),
     TELEMETRY("feature.telemetry", true, "Analytics and crash reporting", networkBacked = true),
     BACKEND("feature.backend", true, "Remote backend and account sync", networkBacked = true),
-    SYNC("feature.sync", true, "Background push/pull synchronization", networkBacked = true),
-    THEMES("feature.themes", true, "Theme selection (System / Forest / Ocean / White / Dark)"),
+    SYNC("feature.sync", true, "Event-driven push/pull synchronization", networkBacked = true),
+    THEMES("feature.themes", true, "Theme selection (System / Forest / Ocean / Ember / Light / Dark)"),
     CONTENT_REMOTE("feature.content.remote", true, "Server-driven activity content", networkBacked = true),
     ;
 
